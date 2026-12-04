@@ -1,0 +1,815 @@
+{
+ "edition": "2026-12-04",
+ "title": "Friday 50",
+ "week": "28 November – 4 December 2026",
+ "questions": [
+  {
+   "c": "news",
+   "s": "World news",
+   "d": 2,
+   "q": "Which far-right party won 52 seats at Spain's election, giving the People's Party a path to power?",
+   "a": "Vox",
+   "w": [
+    "Sumar",
+    "Podemos",
+    "Junts"
+   ],
+   "alt": [],
+   "f": "The PP won 132 seats, and with Vox the bloc holds a majority in the 350-seat Congress.",
+   "mc": 1,
+   "src": "https://www.euronews.com/2026/11/29/spains-popular-party-wins-election-secures-majority-with-far-right-vox"
+  },
+  {
+   "c": "news",
+   "s": "World news",
+   "d": 1,
+   "q": "Kim Jong Un made his first state visit to which country this week?",
+   "a": "China",
+   "w": [
+    "Russia",
+    "Vietnam",
+    "Mongolia"
+   ],
+   "alt": [],
+   "f": "Xi Jinping welcomed him at the Great Hall of the People in Beijing.",
+   "mc": 1,
+   "src": "https://www.aljazeera.com/news/2026/12/1/north-korean-leader-kim-travels-to-china-for-first-state-visit"
+  },
+  {
+   "c": "news",
+   "s": "World news",
+   "d": 2,
+   "q": "A boat carrying migrants from Senegal towards Spain capsized off which country?",
+   "a": "Mauritania",
+   "w": [
+    "Morocco",
+    "Guinea",
+    "The Gambia"
+   ],
+   "alt": [],
+   "f": "Dozens died and many more are missing on the dangerous Atlantic route to the Canary Islands.",
+   "mc": 1,
+   "src": "https://www.cp24.com/news/world/2026/12/01/boat-carrying-migrants-capsizes-off-mauritania-with-at-least-50-dead-and-dozens-missing/"
+  },
+  {
+   "c": "news",
+   "s": "World news",
+   "d": 1,
+   "q": "Warren Buffett, whose death aged 96 was announced this week, built which company?",
+   "a": "Berkshire Hathaway",
+   "w": [
+    "BlackRock",
+    "Vanguard",
+    "Bridgewater Associates"
+   ],
+   "alt": [],
+   "f": "His son Howard Buffett chairs the board and Greg Abel is CEO.",
+   "mc": 1,
+   "src": "https://www.fox4news.com/news/warren-buffett-billionaire-investor-dies-96"
+  },
+  {
+   "c": "news",
+   "s": "World news",
+   "d": 3,
+   "q": "Gadi Eisenkot announced a coalition deal with the joint list of which two former Israeli PMs?",
+   "a": "Naftali Bennett and Yair Lapid",
+   "w": [
+    "Ehud Olmert and Ehud Barak",
+    "Benjamin Netanyahu and Yair Lapid",
+    "Naftali Bennett and Ehud Barak"
+   ],
+   "alt": [],
+   "f": "Days later Bennett's own faction broke with him; Eisenkot's mandate runs to 6 December.",
+   "mc": 1,
+   "src": "https://www.euronews.com/2026/12/01/israels-gadi-eisenkot-agrees-coalition-deal-with-key-partners-his-yashar-party-says"
+  },
+  {
+   "c": "news",
+   "s": "World news",
+   "d": 1,
+   "q": "Saudi Arabia signed a defence cooperation agreement in Riyadh with which Gulf neighbour?",
+   "a": "Qatar",
+   "w": [
+    "United Arab Emirates",
+    "Kuwait",
+    "Oman"
+   ],
+   "alt": [],
+   "f": "It was signed by Saudi Defence Minister Prince Khalid bin Salman and his Qatari counterpart.",
+   "mc": 1,
+   "src": "https://saudigazette.com.sa/article/666675/saudi-arabia/saudi-arabia-qatar-sign-defense-cooperation-agreement"
+  },
+  {
+   "c": "news",
+   "s": "World news",
+   "d": 3,
+   "q": "Reuters reported that China tested what kind of weapon in October?",
+   "a": "An anti-satellite weapon in orbit",
+   "w": [
+    "A hypersonic glide missile",
+    "An undersea drone",
+    "A laser air-defence system"
+   ],
+   "alt": [],
+   "f": "The Pentagon said it was aware of the reported test in low Earth orbit.",
+   "mc": 1,
+   "src": "https://www.scmp.com/news/china/diplomacy/article/3376492/trump-touts-us-space-tests-after-report-chinese-anti-satellite-weapon"
+  },
+  {
+   "c": "news",
+   "s": "Australia",
+   "d": 1,
+   "q": "Which capital city recorded the steepest fall in home values in November, according to Cotality?",
+   "a": "Brisbane",
+   "w": [
+    "Perth",
+    "Sydney",
+    "Melbourne"
+   ],
+   "alt": [],
+   "f": "Brisbane values fell 3.0% in the month and are now 11.7% below their peak.",
+   "mc": 1,
+   "src": "https://www.cotality.com/au/insights/articles/australian-home-values-post-largest-decline-in-at-least-40-years"
+  },
+  {
+   "c": "news",
+   "s": "Australia",
+   "d": 2,
+   "q": "Molly Meldrum's coffin at his private funeral carried the colours of which AFL club?",
+   "a": "St Kilda",
+   "w": [
+    "Collingwood",
+    "Richmond",
+    "Essendon"
+   ],
+   "alt": [],
+   "f": "It also bore Melbourne Storm colours; about 50 family and friends attended.",
+   "mc": 1,
+   "src": "https://www.abc.net.au/news/2026-12-03/molly-meldrum-farewelled-by-friends-family-in-private-funeral/107458216"
+  },
+  {
+   "c": "news",
+   "s": "Australia",
+   "d": 2,
+   "q": "Queensland's new 'Breach Bail, Go to Jail' offence carries what mandatory minimum?",
+   "a": "One year's detention",
+   "w": [
+    "Three months' detention",
+    "Six months' detention",
+    "Two years' detention"
+   ],
+   "alt": [],
+   "f": "The laws began on 30 November and apply to adults and young people.",
+   "mc": 1,
+   "src": "https://www.legislation.qld.gov.au/view/whole/html/asmade/act-2026-028"
+  },
+  {
+   "c": "news",
+   "s": "Australia",
+   "d": 2,
+   "q": "An 'extreme' heatwave warning covered Sydney, the South Coast and which other region?",
+   "a": "Illawarra",
+   "w": [
+    "Hunter",
+    "Blue Mountains",
+    "Central Coast"
+   ],
+   "alt": [],
+   "f": "Fire danger is expected to peak as the heat runs into next week.",
+   "mc": 1,
+   "src": "https://www.thenewdaily.com.au/news/weather/2026/12/02/states-brace-for-heatwave"
+  },
+  {
+   "c": "news",
+   "s": "Australia",
+   "d": 3,
+   "q": "Queensland paused a council decision on a $32 billion data centre in which region?",
+   "a": "Western Downs",
+   "w": [
+    "Darling Downs",
+    "Wide Bay",
+    "Central Highlands"
+   ],
+   "alt": [],
+   "f": "The Deputy Premier ordered a 60-business-day deferral while state planning rules are written.",
+   "mc": 1,
+   "src": "https://thenextweb.com/news/queensland-pauses-anthropic-data-centre"
+  },
+  {
+   "c": "news",
+   "s": "Australia",
+   "d": 3,
+   "q": "Which Canberra David Jones store is among the first to close, on 19 December?",
+   "a": "Woden",
+   "w": [
+    "Canberra Centre",
+    "Belconnen",
+    "Tuggeranong"
+   ],
+   "alt": [],
+   "f": "Perth's Garden City closes the same day, with others following before New Year.",
+   "mc": 1,
+   "src": "https://www.abc.net.au/news/2026-12-03/asx-markets-business-news-live-updates-thursday-3-december/107454768"
+  },
+  {
+   "c": "news",
+   "s": "Business",
+   "d": 2,
+   "q": "Gold Fields raised its takeover offer for which ASX-listed gold miner?",
+   "a": "Northern Star",
+   "w": [
+    "Evolution Mining",
+    "Newmont",
+    "Perseus Mining"
+   ],
+   "alt": [],
+   "f": "The revised bid implies about $26.83 a share, an 11% premium.",
+   "mc": 1,
+   "src": "https://www.northernminer.com/news/gold-fields-adds-cash-to-northern-star-proposal/1003898537/"
+  },
+  {
+   "c": "news",
+   "s": "Business",
+   "d": 2,
+   "q": "LNG investor MidOcean Energy became the largest shareholder in which Australian energy company?",
+   "a": "Santos",
+   "w": [
+    "Woodside",
+    "Origin Energy",
+    "Beach Energy"
+   ],
+   "alt": [],
+   "f": "Santos shares hit a 12-year high on the news.",
+   "mc": 1,
+   "src": "https://kfgo.com/2026/12/02/us-lng-investor-midocean-spends-almost-3-billion-in-santos-share-buying/"
+  },
+  {
+   "c": "news",
+   "s": "Business",
+   "d": 3,
+   "q": "Bitcoin plunged this week to its lowest level since which year?",
+   "a": "2024",
+   "w": [
+    "2020",
+    "2022",
+    "2025"
+   ],
+   "alt": [],
+   "f": "The sell-off followed warnings about AI and quantum code-breaking.",
+   "mc": 1,
+   "src": "https://www.coindesk.com/markets/2026/12/03/live-updates-bitcoin-nosedives-below-usd53-000-as-quantum-fears-grip-crypto"
+  },
+  {
+   "c": "news",
+   "s": "Business",
+   "d": 2,
+   "q": "Cotality says the current housing downturn is the largest in records going back to when?",
+   "a": "The mid-1980s",
+   "w": [
+    "The early 1990s",
+    "2008",
+    "2000"
+   ],
+   "alt": [],
+   "f": "National values are now 8.5% below their peak.",
+   "mc": 1,
+   "src": "https://www.cotality.com/au/insights/articles/australian-home-values-post-largest-decline-in-at-least-40-years"
+  },
+  {
+   "c": "news",
+   "s": "Business",
+   "d": 2,
+   "q": "China's factory index (PMI) was 49.4 in November. A reading below what number signals contraction?",
+   "a": "50",
+   "w": [
+    "0",
+    "25",
+    "100"
+   ],
+   "alt": [],
+   "f": "Readings above 50 mean activity is expanding; China's has been below it for months.",
+   "mc": 1,
+   "src": "https://news.cgtn.com/news/2026-11-30/China-s-manufacturing-PMI-edges-up-to-49-4-in-November-1SulqtjWW6A/p.html"
+  },
+  {
+   "c": "news",
+   "s": "Science",
+   "d": 2,
+   "q": "The Cygnus XL cargo ship that reached the ISS was named after which Apollo 13 commander?",
+   "a": "Jim Lovell",
+   "w": [
+    "Neil Armstrong",
+    "Fred Haise",
+    "Jack Swigert"
+   ],
+   "alt": [],
+   "f": "Astronauts captured it with the Canadarm2 robotic arm; it carries about five tonnes of cargo.",
+   "mc": 1,
+   "src": "https://www.space.com/space-exploration/launches-spacecraft/northrop-grumman-cyngus-xl-25-arrive-iss"
+  },
+  {
+   "c": "news",
+   "s": "Health",
+   "d": 2,
+   "q": "The first vaccine designed against the Bundibugyo Ebola strain, now in trials in Congo, came from which university?",
+   "a": "Oxford",
+   "w": [
+    "Cambridge",
+    "Harvard",
+    "Imperial College London"
+   ],
+   "alt": [],
+   "f": "It uses the same platform as the Oxford/AstraZeneca COVID-19 vaccine.",
+   "mc": 1,
+   "src": "https://www.ox.ac.uk/news/2026-11-30-oxford-developed-vaccine-becomes-first-vaccine-specifically-designed-against"
+  },
+  {
+   "c": "news",
+   "s": "Tech",
+   "d": 3,
+   "q": "What is the name of Amazon's first open-weight AI model, released at AWS re:Invent?",
+   "a": "Ergo",
+   "w": [
+    "Nova",
+    "Titan",
+    "Olympus"
+   ],
+   "alt": [],
+   "f": "It has about 1.1 trillion parameters and is aimed at coding agents.",
+   "mc": 1,
+   "src": "https://www.cnbc.com/2026/12/01/aws-ergo-open-weight-ai-model.html"
+  },
+  {
+   "c": "news",
+   "s": "Science",
+   "d": 1,
+   "q": "ESA's Gaia telescope released its biggest catalogue yet of which galaxy?",
+   "a": "The Milky Way",
+   "w": [
+    "Andromeda",
+    "The Large Magellanic Cloud",
+    "Triangulum"
+   ],
+   "alt": [],
+   "f": "Data Release 4 covers 66 months of observations, including dormant black holes and possible planets.",
+   "mc": 1,
+   "src": "https://abc.net.au/news/science/2026-12-02/gaia-telescope-dr4-detections/107445682"
+  },
+  {
+   "c": "news",
+   "s": "Stats",
+   "d": 2,
+   "q": "How much did Australia's economy grow in the September quarter?",
+   "a": "0.3%",
+   "w": [
+    "0.1%",
+    "0.5%",
+    "0.8%"
+   ],
+   "alt": [],
+   "f": "Annual growth was 1.9%, below forecasts.",
+   "mc": 1,
+   "src": "https://www.abs.gov.au/media-centre/media-releases/australian-economy-grew-03-september-quarter"
+  },
+  {
+   "c": "news",
+   "s": "Stats",
+   "d": 2,
+   "q": "How much did national home values fall in November, on Cotality's index?",
+   "a": "1.7%",
+   "w": [
+    "0.7%",
+    "1.2%",
+    "2.7%"
+   ],
+   "alt": [],
+   "f": "PropTrack's measure showed a milder 0.5% fall.",
+   "mc": 1,
+   "src": "https://www.cotality.com/au/insights/articles/australian-home-values-post-largest-decline-in-at-least-40-years"
+  },
+  {
+   "c": "news",
+   "s": "Stats",
+   "d": 3,
+   "q": "Spain set a turnout record at Sunday's election. What was it, roughly?",
+   "a": "79.5%",
+   "w": [
+    "66.6%",
+    "71.2%",
+    "84.3%"
+   ],
+   "alt": [],
+   "f": "Turnout in 2023 had been about 66.6%.",
+   "mc": 1,
+   "src": "https://www.cnbc.com/2026/11/30/spain-election-feijoo-sanchez.html"
+  },
+  {
+   "c": "news",
+   "s": "Stats",
+   "d": 3,
+   "q": "How many expressions of interest did David Jones's receivers receive before bids closed?",
+   "a": "33",
+   "w": [
+    "13",
+    "23",
+    "43"
+   ],
+   "alt": [],
+   "f": "Indicative bids closed on 30 November.",
+   "mc": 1,
+   "src": "https://www.abc.net.au/news/2026-12-03/asx-markets-business-news-live-updates-thursday-3-december/107454768"
+  },
+  {
+   "c": "news",
+   "s": "Stats",
+   "d": 3,
+   "q": "Australia's current account deficit for the September quarter widened to what?",
+   "a": "$37.7 billion",
+   "w": [
+    "$17.7 billion",
+    "$27.7 billion",
+    "$47.7 billion"
+   ],
+   "alt": [],
+   "f": "Imports of computers and servers for data centres almost doubled.",
+   "mc": 1,
+   "src": "https://www.capitalbrief.com/briefing/australias-current-account-deficit-widens-to-377b-in-september-quarter-abs-eea8d4c0-fd9e-4d10-8129-dbd173f87ef7/"
+  },
+  {
+   "c": "pol",
+   "s": "Politics",
+   "d": 1,
+   "q": "After Victoria's election, which party claimed the role of official Opposition?",
+   "a": "The Greens",
+   "w": [
+    "Labor",
+    "One Nation",
+    "The Nationals"
+   ],
+   "alt": [],
+   "f": "Ellen Sandell becomes the first Greens opposition leader in Australian history.",
+   "mc": 1,
+   "src": "https://www.abc.net.au/news/2026-12-01/ellen-sandell-victorian-greens-opposition-leader/107447104"
+  },
+  {
+   "c": "pol",
+   "s": "Politics",
+   "d": 1,
+   "q": "Outgoing Premier Ben Carroll lost which seat, held by Labor for its whole history?",
+   "a": "Niddrie",
+   "w": [
+    "Essendon",
+    "Sunbury",
+    "Broadmeadows"
+   ],
+   "alt": [],
+   "f": "He is the first Victorian premier to lose his own seat since 1945.",
+   "mc": 1,
+   "src": "https://thenightly.com.au/politics/ex-premier-ben-carroll-loses-safe-labor-seat-in-historic-victorian-election-defeat-c-23225990"
+  },
+  {
+   "c": "pol",
+   "s": "Politics",
+   "d": 3,
+   "q": "New Premier Jess Wilson was also sworn in to which portfolio?",
+   "a": "Treasurer",
+   "w": [
+    "Attorney-General",
+    "Health",
+    "Police"
+   ],
+   "alt": [],
+   "f": "At 36 she is Victoria's youngest premier since Federation.",
+   "mc": 1,
+   "src": "https://www.sbs.com.au/news/article/jess-wilson-sworn-in-victoria-premier/vdp50n1ls"
+  },
+  {
+   "c": "pol",
+   "s": "Politics",
+   "d": 2,
+   "q": "Queensland's new laws let whom end protected strike action that seriously disrupts public services?",
+   "a": "The Industrial Relations Minister",
+   "w": [
+    "The Premier",
+    "The Fair Work Commission",
+    "The Police Commissioner"
+   ],
+   "alt": [],
+   "f": "That power previously sat with the Queensland Industrial Relations Commission.",
+   "mc": 1,
+   "src": "https://www.abc.net.au/news/2026-12-03/qld-industrial-relations-laws-pass/107457924"
+  },
+  {
+   "c": "lng",
+   "s": "Words",
+   "d": 1,
+   "q": "Oxford's 2026 Word of the Year, 'slopaganda', blends 'slop' with which word?",
+   "a": "Propaganda",
+   "w": [
+    "Pagan",
+    "Agenda",
+    "Ganache"
+   ],
+   "alt": [],
+   "f": "It means low-quality propaganda made with generative AI and spread online.",
+   "mc": 1,
+   "src": "https://www.itv.com/news/2026-12-01/slopaganda-named-oxford-word-of-the-year-as-impact-of-ai-acknowledged"
+  },
+  {
+   "c": "lng",
+   "s": "Words",
+   "d": 3,
+   "q": "What was Oxford's Word of the Year for 2025?",
+   "a": "Rage bait",
+   "w": [
+    "Brain rot",
+    "Goblin mode",
+    "Rizz"
+   ],
+   "alt": [],
+   "f": "'Brain rot' won in 2024 and 'rizz' in 2023.",
+   "mc": 1,
+   "src": "https://mentalfloss.com/language/words/slopaganda-oxford-word-year-2026"
+  },
+  {
+   "c": "lng",
+   "s": "Words",
+   "d": 2,
+   "q": "Feijóo now faces an 'investiture' vote. What does investiture mean?",
+   "a": "Formally installing someone in office",
+   "w": [
+    "A vote of no confidence",
+    "A recount of ballots",
+    "A formal coalition agreement"
+   ],
+   "alt": [],
+   "f": "It comes from Latin 'investire', to clothe, as in robes of office.",
+   "mc": 1,
+   "src": "https://www.cnbc.com/2026/11/30/spain-election-feijoo-sanchez.html"
+  },
+  {
+   "c": "lng",
+   "s": "Words",
+   "d": 1,
+   "q": "Warren Buffett was nicknamed 'the Oracle of' which city?",
+   "a": "Omaha",
+   "w": [
+    "Denver",
+    "Chicago",
+    "Lincoln"
+   ],
+   "alt": [],
+   "f": "He lived and ran Berkshire Hathaway from Omaha, Nebraska, for decades.",
+   "mc": 1,
+   "src": "https://www.fox4news.com/news/warren-buffett-billionaire-investor-dies-96"
+  },
+  {
+   "c": "lng",
+   "s": "Words",
+   "d": 1,
+   "q": "A Greens opposition is a first. Which spelling of the word for 'never done before' is correct?",
+   "a": "Unprecedented",
+   "w": [
+    "Unpresidented",
+    "Unprecedanted",
+    "Unpresedented"
+   ],
+   "alt": [],
+   "f": "It comes from 'precedent', an earlier example to follow.",
+   "mc": 1,
+   "src": "https://www.abc.net.au/news/2026-12-01/ellen-sandell-victorian-greens-opposition-leader/107447104"
+  },
+  {
+   "c": "mat",
+   "s": "Maths",
+   "d": 1,
+   "q": "Spain's PP won 132 seats and Vox 52. How many seats do they hold together?",
+   "a": "184",
+   "w": [
+    "174",
+    "182",
+    "194"
+   ],
+   "alt": [],
+   "f": "132 + 52 = 184, eight more than the 176 needed.",
+   "mc": 0,
+   "src": "https://www.euronews.com/2026/11/29/spains-popular-party-wins-election-secures-majority-with-far-right-vox"
+  },
+  {
+   "c": "mat",
+   "s": "Maths",
+   "d": 2,
+   "q": "Home values fell 1.7% in November. How many dollars is that on an $800,000 home?",
+   "a": "13600",
+   "w": [
+    "1360",
+    "12600",
+    "17000"
+   ],
+   "alt": [
+    "13,600",
+    "$13600",
+    "$13,600"
+   ],
+   "f": "1% is $8,000 and 0.7% is $5,600, making $13,600.",
+   "mc": 0,
+   "src": "https://www.cotality.com/au/insights/articles/australian-home-values-post-largest-decline-in-at-least-40-years"
+  },
+  {
+   "c": "mat",
+   "s": "Maths",
+   "d": 2,
+   "q": "Gold Fields added $2.50 a share in cash, taking the cash part of its offer to $9.75. What was it before?",
+   "a": "7.25",
+   "w": [
+    "6.75",
+    "7.75",
+    "12.25"
+   ],
+   "alt": [
+    "$7.25"
+   ],
+   "f": "9.75 − 2.50 = 7.25.",
+   "mc": 0,
+   "src": "https://www.northernminer.com/news/gold-fields-adds-cash-to-northern-star-proposal/1003898537/"
+  },
+  {
+   "c": "mat",
+   "s": "Maths",
+   "d": 3,
+   "q": "Bad Bunny had 19.5 billion Spotify streams in a year. To the nearest million, about how many is that per day?",
+   "a": "53",
+   "w": [
+    "48",
+    "58",
+    "63"
+   ],
+   "alt": [
+    "53 million"
+   ],
+   "f": "19,500 million ÷ 365 is about 53.4 million.",
+   "mc": 0,
+   "src": "https://www.hollywoodreporter.com/music/music-news/spotify-wrapped-2026-bad-bunny-top-global-artist-album-1236766835/"
+  },
+  {
+   "c": "spo",
+   "s": "Sport",
+   "d": 1,
+   "q": "Who won the 2026 Supercars championship in Adelaide?",
+   "a": "Broc Feeney",
+   "w": [
+    "Matt Payne",
+    "Brodie Kostecki",
+    "Chaz Mostert"
+   ],
+   "alt": [],
+   "f": "He won both weekend races to take his first title, 43 points clear of Payne.",
+   "mc": 1,
+   "src": "https://www.abc.net.au/news/2026-11-29/broc-feeney-wins-supercars-championship-adelaide/107440264"
+  },
+  {
+   "c": "spo",
+   "s": "Sport",
+   "d": 2,
+   "q": "Italy won a fourth straight Davis Cup by beating which nation in the final?",
+   "a": "Spain",
+   "w": [
+    "Czechia",
+    "Germany",
+    "Great Britain"
+   ],
+   "alt": [],
+   "f": "They are the first nation to win four in a row since the USA in the early 1970s.",
+   "mc": 1,
+   "src": "https://www.aljazeera.com/sports/2026/11/30/musetti-guides-italy-past-alcarazs-spain-to-fourth-straight-davis-cup-win"
+  },
+  {
+   "c": "spo",
+   "s": "Sport",
+   "d": 3,
+   "q": "With Nathan Lyon dropped, which WA off-spinner earned a maiden Test call-up?",
+   "a": "Corey Rocchiccioli",
+   "w": [
+    "Todd Murphy",
+    "Matthew Kuhnemann",
+    "Tanveer Sangha"
+   ],
+   "alt": [],
+   "f": "It is the first time Lyon has been left out while fit since 2011.",
+   "mc": 1,
+   "src": "https://www.cricket.com.au/news/4615693/nathan-lyon-dropped-rocchiccioli-australia-new-zealand-test-series-big-htree-quicks-cummins-starc-hazlewood-expectations-quality-form"
+  },
+  {
+   "c": "spo",
+   "s": "Sport",
+   "d": 1,
+   "q": "Who won Formula 1's Qatar Grand Prix?",
+   "a": "Kimi Antonelli",
+   "w": [
+    "George Russell",
+    "Oscar Piastri",
+    "Max Verstappen"
+   ],
+   "alt": [],
+   "f": "The world champion led a Mercedes one-two; Piastri was third.",
+   "mc": 1,
+   "src": "https://www.aljazeera.com/sports/2026/11/29/f1-champ-antonelli-wins-dramatic-qatar-gp-as-debris-dashes-russells-hopes"
+  },
+  {
+   "c": "mus",
+   "s": "Music",
+   "d": 1,
+   "q": "Who was Spotify's most-streamed artist worldwide in Wrapped 2026?",
+   "a": "Bad Bunny",
+   "w": [
+    "Drake",
+    "Taylor Swift",
+    "The Weeknd"
+   ],
+   "alt": [],
+   "f": "It is a record fifth time on top; in Australia, Drake was No. 1.",
+   "mc": 1,
+   "src": "https://www.hollywoodreporter.com/music/music-news/spotify-wrapped-2026-bad-bunny-top-global-artist-album-1236766835/"
+  },
+  {
+   "c": "mus",
+   "s": "Music",
+   "d": 2,
+   "q": "Which became the first video-game soundtrack to top the US Billboard 200?",
+   "a": "Grand Theft Auto VI: The Album",
+   "w": [
+    "Halo 3 Original Soundtrack",
+    "Minecraft – Volume Alpha",
+    "The Last of Us Soundtrack"
+   ],
+   "alt": [],
+   "f": "It debuted with 165,000 units, including 57,000 on vinyl.",
+   "mc": 1,
+   "src": "https://gameinformer.com/2026/11/30/grand-theft-auto-vi-breaking-music-records-too-first-game-soundtrack-to-top-the"
+  },
+  {
+   "c": "mus",
+   "s": "Music",
+   "d": 1,
+   "q": "Mike Love, who died aged 85, co-founded which band?",
+   "a": "The Beach Boys",
+   "w": [
+    "The Byrds",
+    "The Monkees",
+    "The Turtles"
+   ],
+   "alt": [],
+   "f": "He sang lead on hits such as 'Surfin' USA' and 'California Girls'.",
+   "mc": 1,
+   "src": "https://www.bostonglobe.com/2026/11/29/nation/beach-boys-mike-love-dies-at-85/"
+  },
+  {
+   "c": "fil",
+   "s": "Pop culture",
+   "d": 3,
+   "q": "Sir Michael Caine, who died aged 93, won Oscars for 'Hannah and Her Sisters' and which other film?",
+   "a": "The Cider House Rules",
+   "w": [
+    "Educating Rita",
+    "Alfie",
+    "The Dark Knight"
+   ],
+   "alt": [],
+   "f": "He made about 160 films, the last in 2023.",
+   "mc": 1,
+   "src": "https://www.sbs.com.au/news/article/british-actor-michael-caine-dies-age-93/j0g0fwbwc"
+  },
+  {
+   "c": "fil",
+   "s": "Pop culture",
+   "d": 3,
+   "q": "Whose film 'The Invite' won Best Feature at the Gotham Awards?",
+   "a": "Olivia Wilde",
+   "w": [
+    "Greta Gerwig",
+    "Sofia Coppola",
+    "Emerald Fennell"
+   ],
+   "alt": [],
+   "f": "The Gothams are traditionally the first big night of awards season.",
+   "mc": 1,
+   "src": "https://thewrap.com/industry-news/awards/gotham-awards-2026-complete-list-of-winners"
+  },
+  {
+   "c": "fil",
+   "s": "Pop culture",
+   "d": 2,
+   "q": "Which Disney animated film opened third at the US Thanksgiving box office?",
+   "a": "Hexed",
+   "w": [
+    "Moana 3",
+    "Zootopia 2",
+    "Frozen III"
+   ],
+   "alt": [],
+   "f": "'Sunrise on the Reaping' topped the weekend for a second time.",
+   "mc": 1,
+   "src": "https://www.itv.com/news/2026-11-29/box-office-the-hunger-games-in-weekend-2-beats-disneys-hexed"
+  }
+ ]
+}

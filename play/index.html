@@ -1,0 +1,2020 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="format-detection" content="telephone=no">
+<style>
+@font-face { font-family: "Onest"; src: url("fonts/Onest.ttf") format("truetype"); font-weight: 100 900; font-display: block; }
+:root { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+html, body { margin: 0; -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; overscroll-behavior: none; }
+[hidden] { display: none !important; }
+img { max-width: 100%; }
+button, .chip, .tab, .opt { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+</style>
+<script>window.POLYMATH_FRIDAY_URL = "https://polymathtrivia.github.io/polymath-friday/friday.json";</script>
+
+<title>Polymath Trivia</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<script src="vendor/d3.min.js"></script>
+<style>
+/* Layout: one-column phone app, cabin-night palette, bottom tab bar; one flourish: the split-flap answer reveal. */
+:root {
+  /* Aurora glass: soft light glows behind frosted cards; deep-ink pill buttons. Light first, matching dark below. */
+  --bg: #F6F4FF; --surface: rgba(255,255,255,.58); --glass: rgba(255,255,255,.58); --glass-strong: rgba(255,255,255,.78); --glass-line: rgba(255,255,255,.85);
+  --line: rgba(23,20,46,.11); --ink: #17142E; --muted: #625D80; --accent: #6B5BFF; --on-accent: #FFFFFF; --btn: #17142E; --on-btn: #FFFFFF;
+  --good: #13A672; --bad: #F0455B; --ocean: #E9EDFB; --land: #C9C2F0; --land-edge: #F6F4FF;
+  --flap-bg: rgba(255,255,255,.82); --flap-text: #8B7BFF; --flap-ink: #17142E; --flap-seam: rgba(23,20,46,.08);
+  --scrim: rgba(23,20,46,.25); --shadow: 0 8px 30px rgba(80,60,160,.10); --card-line: transparent;
+  --glow-1: #FFD8C9; --glow-2: #D9D0FF; --glow-3: #C6F0FF; --grad: linear-gradient(90deg, #8B7BFF, #FF8FB1);
+  --c-sci: #13B5A4; --c-his: #E8894A; --c-geo: #3DB56B; --c-pol: #4C7DFF; --c-cul: #9A6BFF; --c-spo: #FF7A59; --c-tec: #8DBA2E; --c-ani: #FF5FB0; --c-nat: #5E9B2F; --c-art: #D45FB0; --c-food: #E0752D; --c-law: #5B6B8C; --c-fin: #2E8B6E; --c-fil: #E9B320; --c-mus: #FF5E7E; --c-lng: #2AA9E8; --c-biz: #B08A57; --c-mat: #7D78A0;
+  --font-display: "Onest", system-ui, -apple-system, sans-serif;
+  --font-body: "Onest", system-ui, -apple-system, sans-serif;
+  --font-flap: "Onest", system-ui, -apple-system, sans-serif;
+  --r-sm: 14px; --r-md: 22px; --r-lg: 28px; --r-btn: 999px;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+    --bg: #0E0C1D; --surface: rgba(255,255,255,.07); --glass: rgba(255,255,255,.06); --glass-strong: rgba(255,255,255,.11); --glass-line: rgba(255,255,255,.12);
+    --line: rgba(255,255,255,.13); --ink: #F1EFFF; --muted: #A7A2C9; --accent: #AA9DFF; --on-accent: #0E0C1D; --btn: #F1EFFF; --on-btn: #0E0C1D;
+    --good: #4ADE9B; --bad: #FF6B81; --ocean: #161334; --land: #3A3473; --land-edge: #0E0C1D;
+    --flap-bg: rgba(255,255,255,.09); --flap-text: #AA9DFF; --flap-ink: #F1EFFF; --flap-seam: rgba(0,0,0,.35);
+    --scrim: rgba(0,0,0,.5); --shadow: 0 8px 30px rgba(0,0,0,.35); --card-line: transparent;
+    --glow-1: rgba(255,120,150,.20); --glow-2: rgba(120,95,255,.32); --glow-3: rgba(40,190,230,.18); --grad: linear-gradient(90deg, #8B7BFF, #FF8FB1);
+    color-scheme: dark;
+} }
+:root[data-theme="dark"] {
+    --bg: #0E0C1D; --surface: rgba(255,255,255,.07); --glass: rgba(255,255,255,.06); --glass-strong: rgba(255,255,255,.11); --glass-line: rgba(255,255,255,.12);
+    --line: rgba(255,255,255,.13); --ink: #F1EFFF; --muted: #A7A2C9; --accent: #AA9DFF; --on-accent: #0E0C1D; --btn: #F1EFFF; --on-btn: #0E0C1D;
+    --good: #4ADE9B; --bad: #FF6B81; --ocean: #161334; --land: #3A3473; --land-edge: #0E0C1D;
+    --flap-bg: rgba(255,255,255,.09); --flap-text: #AA9DFF; --flap-ink: #F1EFFF; --flap-seam: rgba(0,0,0,.35);
+    --scrim: rgba(0,0,0,.5); --shadow: 0 8px 30px rgba(0,0,0,.35); --card-line: transparent;
+    --glow-1: rgba(255,120,150,.20); --glow-2: rgba(120,95,255,.32); --glow-3: rgba(40,190,230,.18); --grad: linear-gradient(90deg, #8B7BFF, #FF8FB1);
+    color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body { background: var(--bg); color: var(--ink); font: 16px/1.5 var(--font-body); -webkit-font-smoothing: antialiased; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; border: 0; background: none; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
+#app {
+  max-width: 560px; margin: 0 auto; min-height: 100%; display: flex; flex-direction: column;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 20px calc(120px + env(safe-area-inset-bottom, 0px));
+}
+#app.no-tabs { padding-bottom: calc(28px + env(safe-area-inset-bottom, 0px)); }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; letter-spacing: -0.01em; }
+h1 { font-size: 2.1rem; line-height: 1.1; font-weight: 800; }
+h2 { font-size: 1.35rem; font-weight: 700; }
+h3 { font-size: 1.05rem; font-weight: 700; }
+p { margin: 0; }
+.muted { color: var(--muted); }
+.small { font-size: .875rem; }
+.stack { display: flex; flex-direction: column; gap: 16px; }
+.stack-lg { display: flex; flex-direction: column; gap: 28px; }
+.row { display: flex; align-items: center; gap: 12px; }
+.spread { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.num { font-variant-numeric: tabular-nums; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; padding: 0 22px; border-radius: var(--r-btn); font-weight: 700; font-size: 1.02rem; transition: transform .12s ease; }
+.btn:active { transform: scale(.97); }
+.btn-primary { background: var(--accent); color: var(--on-accent); }
+.btn-ghost { border: 1.5px solid var(--line); color: var(--ink); }
+.btn-block { width: 100%; }
+.btn[disabled] { opacity: .45; pointer-events: none; }
+.link { color: var(--accent); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.dot { width: 10px; height: 10px; border-radius: 50%; flex: none; display: inline-block; }
+
+.rank { background: var(--surface); border-radius: var(--r-lg); padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+.rank-title { font-family: var(--font-display); font-size: 1.6rem; font-weight: 800; }
+.meter { height: 8px; background: var(--line); border-radius: 999px; overflow: hidden; }
+.meter > i { display: block; height: 100%; background: var(--accent); border-radius: inherit; }
+.daily { border: 1.5px solid var(--accent); border-radius: var(--r-lg); padding: 20px; display: flex; flex-direction: column; gap: 12px; text-align: left; width: 100%; }
+.daily[disabled] { cursor: default; }
+.section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.cat-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.cat-tile { text-align: left; background: var(--surface); border-radius: var(--r-md); padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; min-height: 84px; }
+.cat-tile b { font-family: var(--font-display); font-size: 1.08rem; }
+.map-modes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.map-mode { text-align: left; background: var(--surface); border-radius: var(--r-md); padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+.map-mode svg.icon { width: 100%; height: 64px; }
+.map-mode b { font-family: var(--font-display); font-size: 1.02rem; }
+.bank-note { font-size: .875rem; color: var(--muted); }
+.suggest-link { color: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { padding: 9px 14px; border-radius: 999px; border: 1.5px solid var(--line); font-weight: 600; font-size: .95rem; display: inline-flex; align-items: center; gap: 8px; }
+.chip[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.chip .dot { width: 8px; height: 8px; }
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: var(--surface); border-radius: var(--r-md); padding: 4px; gap: 4px; }
+.seg.wrap { grid-auto-flow: row; grid-template-columns: repeat(4, 1fr); }
+.seg button { padding: 10px 6px; border-radius: 12px; font-weight: 600; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: .95rem; }
+.seg button small { color: var(--muted); font-weight: 500; font-size: .74rem; line-height: 1.2; text-align: center; }
+.seg button[aria-pressed="true"] { background: var(--line); }
+.seg button[aria-pressed="true"] small { color: var(--ink); }
+.field-label { font-weight: 700; font-size: .95rem; }
+.toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; background: var(--surface); border-radius: var(--r-md); padding: 12px 16px; }
+.switch { width: 48px; height: 28px; border-radius: 999px; background: var(--line); position: relative; flex: none; }
+.switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: var(--ink); transition: transform .15s; }
+.switch[aria-checked="true"] { background: var(--accent); }
+.switch[aria-checked="true"]::after { transform: translateX(20px); background: var(--on-accent); }
+
+.topbar { display: flex; align-items: center; gap: 12px; }
+.icon-btn { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--surface); flex: none; }
+.progress { flex: 1; display: grid; grid-auto-flow: column; gap: 3px; }
+.progress i { height: 5px; border-radius: 3px; background: var(--line); }
+.progress i.ok { background: var(--good); } .progress i.no { background: var(--bad); } .progress i.now { background: var(--ink); }
+.score-pill { font-weight: 700; font-variant-numeric: tabular-nums; min-width: 64px; text-align: right; }
+.qcard { display: flex; flex-direction: column; gap: 16px; padding-top: 16px; }
+.qmeta { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: .85rem; font-weight: 600; }
+.tag { padding: 4px 10px; border-radius: 999px; background: var(--surface); display: inline-flex; gap: 6px; align-items: center; }
+.tag .dot { width: 8px; height: 8px; }
+.question { font-family: var(--font-display); font-weight: 700; font-size: 1.5rem; line-height: 1.22; text-wrap: pretty; }
+.timer { height: 4px; background: var(--line); border-radius: 2px; overflow: hidden; }
+.timer i { display: block; height: 100%; background: var(--accent); transform-origin: left; }
+.timer.low i { background: var(--bad); }
+.options { display: flex; flex-direction: column; gap: 10px; }
+.opt { text-align: left; padding: 15px 18px; border-radius: var(--r-md); background: var(--surface); border: 1.5px solid transparent; font-weight: 600; font-size: 1.02rem; display: flex; gap: 14px; align-items: center; }
+.opt kbd { font: 600 .8rem var(--font-body); color: var(--muted); border: 1px solid var(--line); border-radius: 6px; padding: 1px 7px; flex: none; }
+.opt:hover:not([disabled]) { border-color: var(--line); }
+.opt.correct { border-color: var(--good); background: color-mix(in srgb, var(--good) 14%, var(--surface)); }
+.opt.wrong { border-color: var(--bad); background: color-mix(in srgb, var(--bad) 14%, var(--surface)); }
+.opt[disabled] { cursor: default; }
+.answer-input { width: 100%; padding: 16px 18px; border-radius: var(--r-md); background: var(--surface); border: 1.5px solid var(--line); font-size: 1.15rem; font-weight: 600; outline: none; }
+.answer-input:focus { border-color: var(--accent); }
+.reveal { display: flex; flex-direction: column; gap: 12px; padding: 18px; border-radius: var(--r-md); background: var(--surface); }
+.verdict { font-family: var(--font-display); font-weight: 800; font-size: 1.25rem; }
+.verdict.good { color: var(--good); } .verdict.bad { color: var(--bad); }
+
+/* Maps, outlines, flags */
+.map { position: relative; width: 100%; aspect-ratio: 16 / 10; max-width: 100%; background: var(--ocean); border-radius: var(--r-md); overflow: hidden; touch-action: none; }
+.map svg { width: 100%; height: 100%; display: block; }
+.map .land { fill: var(--land); stroke: var(--land-edge); vector-effect: non-scaling-stroke; stroke-width: .6; }
+.map .land.hit { cursor: pointer; }
+.map .land.target { fill: var(--accent); }
+.map .land.right { fill: var(--good); }
+.map .land.wrongpick { fill: var(--bad); }
+.map .tiny { fill: transparent; stroke: var(--muted); stroke-width: 1; vector-effect: non-scaling-stroke; cursor: pointer; }
+.map .tiny.target { fill: var(--accent); stroke: var(--accent); }
+.map .tiny.right { fill: var(--good); stroke: var(--good); }
+.map .tiny.wrongpick { fill: var(--bad); stroke: var(--bad); }
+.map-tools { position: absolute; right: 8px; bottom: 8px; display: flex; gap: 6px; }
+.map-tools button { width: 36px; height: 36px; border-radius: 50%; background: color-mix(in srgb, var(--bg) 85%, transparent); font-weight: 800; font-size: 1.1rem; }
+.map-hint { position: absolute; left: 10px; top: 8px; font-size: .78rem; color: var(--muted); pointer-events: none; }
+.outline-box { width: 100%; aspect-ratio: 4 / 3; max-width: 100%; display: grid; place-items: center; background: var(--ocean); border-radius: var(--r-md); }
+.outline-box svg { width: 100%; height: 100%; }
+.outline-box path { fill: var(--accent); stroke: none; }
+.flag-box { display: grid; place-items: center; padding: 18px; background: var(--ocean); border-radius: var(--r-md); }
+.flag-box img.portrait { max-height: 240px; border-radius: 10px; }
+.flag-box img { max-height: 180px; max-width: 100%; border-radius: 4px; box-shadow: 0 0 0 1px rgba(255,255,255,.08); }
+
+[hidden] { display: none !important; }
+.loading h1 { color: var(--ink); }
+.clues { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.clues li { background: var(--surface); border-radius: var(--r-sm); padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; animation: pop .3s ease; }
+.clue-n { font-size: .75rem; font-weight: 700; color: var(--accent); }
+.order-picked { display: flex; flex-direction: column; gap: 8px; min-height: 52px; }
+.order-item { display: flex; align-items: center; gap: 12px; text-align: left; background: var(--surface); border-radius: var(--r-sm); padding: 12px 14px; font-weight: 600; border: 1.5px solid transparent; }
+.order-item b { width: 24px; height: 24px; border-radius: 50%; background: var(--line); display: grid; place-items: center; font-size: .8rem; flex: none; }
+.order-item.ok { border-color: var(--good); } .order-item.no { border-color: var(--bad); }
+.players { display: flex; flex-direction: column; gap: 8px; }
+.code-box { font: 700 1.5rem var(--font-flap); color: var(--accent); letter-spacing: .06em; user-select: all; }
+.flapline { display: flex; flex-wrap: wrap; gap: 3px; }
+.flapword { display: inline-flex; gap: 2px; margin-right: 8px; }
+.flap { font: 700 1.05rem/1 var(--font-flap); color: var(--flap-text); background: var(--flap-bg); border-radius: 4px; padding: 7px 0; width: 1.35em; text-align: center; position: relative; }
+.flap::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: var(--flap-seam); }
+.flap.settled { color: var(--flap-ink); }
+.daily .flap { font-size: .9rem; padding: 6px 0; }
+
+.big-score { font-family: var(--font-display); font-size: 3.4rem; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+.facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.fact { background: var(--surface); border-radius: var(--r-md); padding: 14px; display: flex; flex-direction: column; gap: 2px; }
+.fact b { font-size: 1.35rem; font-family: var(--font-display); font-variant-numeric: tabular-nums; }
+.review { display: flex; flex-direction: column; }
+.review-item { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 10px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.review-item:last-child { border-bottom: 0; }
+.rank, .panel, .cat-tile, .list-card, .opt, .fact, .map-mode, .reveal, .slot, .mine, .order-item, .clues li, .toggle-row, .seg, .tag, .answer-input, .icon-btn, .daily { box-shadow: var(--shadow); }
+.rank, .panel, .cat-tile, .list-card, .opt, .fact, .map-mode, .reveal, .order-item, .clues li, .toggle-row, .seg { outline: 1px solid var(--card-line); outline-offset: -1px; }
+.mark { font-weight: 800; } .mark.ok { color: var(--good); } .mark.no { color: var(--bad); }
+
+.list-card .lc-icon { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; font-size: 1.1rem; background: color-mix(in srgb, var(--c) 22%, var(--bg)); color: var(--c); flex: none; }
+.list-card .perfect { color: var(--good); }
+.scroll-x { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+.scroll-x::-webkit-scrollbar { display: none; }
+.scroll-x .chip { flex: none; }
+.slots.hinted { grid-template-columns: 1fr; }
+@media (min-width: 480px) { .slots.hinted { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.slots.compact { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.slots.compact .slot { min-height: 36px; padding: 6px 8px; font-size: .85rem; }
+.slot.has-hint { justify-content: space-between; gap: 10px; }
+.slot .hint { color: var(--muted); font-size: .82rem; font-weight: 600; flex: none; max-width: 55%; }
+.slot .ans { text-align: right; min-width: 0; overflow-wrap: anywhere; }
+.slot.next { border-color: var(--accent); border-style: solid; }
+.clock.low { color: var(--bad); }
+.list-map { aspect-ratio: 4 / 3; }
+.map .land.found, .map .tiny.found { fill: var(--good); stroke: var(--good); }
+.map .land.missed, .map .tiny.missed { fill: var(--bad); stroke: var(--bad); }
+.strikes { display: flex; gap: 6px; font-weight: 800; }
+.strikes span { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--surface); color: var(--line); }
+.strikes span.on { background: var(--bad); color: var(--bg); }
+.mines { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+@media (min-width: 480px) { .mines { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.mine { min-height: 52px; padding: 10px; border-radius: var(--r-sm); background: var(--surface); font-weight: 600; border: 1.5px solid transparent; overflow-wrap: anywhere; }
+.mine:hover:not([disabled]) { border-color: var(--line); }
+.mine.found { border-color: var(--good); background: color-mix(in srgb, var(--good) 16%, var(--bg)); }
+.mine.boom { border-color: var(--bad); background: color-mix(in srgb, var(--bad) 22%, var(--bg)); }
+.mine.missed { border-color: var(--good); border-style: dashed; }
+.mine.safe { opacity: .45; }
+.list-card { text-align: left; width: 100%; background: var(--surface); border-radius: var(--r-md); padding: 14px; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; }
+.list-card .best { font-weight: 700; font-variant-numeric: tabular-nums; }
+.slots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.slot { min-height: 44px; border-radius: var(--r-sm); border: 1.5px dashed var(--line); padding: 10px 12px; font-weight: 600; display: flex; align-items: center; }
+.slot.found { border-style: solid; border-color: var(--good); background: color-mix(in srgb, var(--good) 12%, var(--bg)); }
+.slot.missed { border-style: solid; border-color: var(--bad); color: var(--bad); }
+.slot.pop { animation: pop .35s ease; }
+@keyframes pop { 0% { transform: scale(.94); } 60% { transform: scale(1.03); } 100% { transform: scale(1); } }
+.list-hud { display: flex; justify-content: space-between; align-items: baseline; }
+.clock { font-family: var(--font-flap); font-size: 1.4rem; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
+
+.bars { display: flex; flex-direction: column; gap: 14px; }
+.bar-row { display: grid; grid-template-columns: 96px minmax(0, 1fr) 48px; gap: 12px; align-items: center; font-weight: 600; }
+.bar-row .meter i { background: var(--c); }
+.bar-row span:last-child { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
+.panel { background: var(--surface); border-radius: var(--r-lg); padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+.avatar { width: 56px; height: 56px; border-radius: 50%; background: var(--accent); color: var(--on-accent); display: grid; place-items: center; font: 800 1.5rem var(--font-display); flex: none; }
+.credits { display: flex; flex-direction: column; gap: 10px; font-size: .875rem; }
+.credits a { color: var(--ink); }
+
+.tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; background: color-mix(in srgb, var(--bg) 90%, transparent); backdrop-filter: blur(12px); border-top: 1px solid var(--line);
+  padding: 8px max(16px, env(safe-area-inset-right, 0px)) calc(8px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
+.tabs-inner { max-width: 560px; margin: 0 auto; display: grid; grid-template-columns: repeat(4, 1fr); }
+.tab { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 0; font-size: .78rem; font-weight: 600; color: var(--muted); }
+.tab svg { width: 22px; height: 22px; }
+.tab[aria-current="page"] { color: var(--accent); }
+.welcome { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 28px; padding-block: 24px; }
+.welcome .flap { font-size: 1.5rem; width: 1.3em; padding: 10px 0; }
+.loading { display: flex; flex-direction: column; gap: 12px; align-items: center; justify-content: center; flex: 1; padding: 60px 0; color: var(--muted); }
+.sheet-backdrop { position: fixed; inset: 0; background: var(--scrim); z-index: 20; display: flex; align-items: flex-end; justify-content: center; }
+.sheet { width: 100%; max-width: 560px; max-height: 92%; overflow-y: auto; background: var(--bg); border-radius: var(--r-lg) var(--r-lg) 0 0; border-top: 1px solid var(--line);
+  padding: 22px max(16px, env(safe-area-inset-right, 0px)) calc(22px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+  display: flex; flex-direction: column; gap: 22px; animation: rise .22s ease; }
+@keyframes rise { from { transform: translateY(30px); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+@media (max-width: 380px) { .question { font-size: 1.32rem; } h1 { font-size: 1.8rem; } .facts { gap: 6px; } }
+
+/* ── Aurora glass skin ── */
+body { background: radial-gradient(60% 45% at 8% 0%, var(--glow-1) 0%, transparent 70%), radial-gradient(55% 45% at 100% 8%, var(--glow-2) 0%, transparent 70%), radial-gradient(70% 50% at 40% 100%, var(--glow-3) 0%, transparent 70%), var(--bg); background-attachment: fixed; }
+h1 { font-weight: 800; letter-spacing: -0.035em; font-size: 2.3rem; }
+h2, h3 { letter-spacing: -0.02em; }
+.question { font-weight: 700; letter-spacing: -0.02em; }
+.rank, .panel, .cat-tile, .list-card, .opt, .fact, .map-mode, .reveal, .daily, .slot, .mine, .toggle-row, .seg, .order-item, .clues li, .answer-input, .sheet .chip, .chip {
+  background-color: var(--glass); -webkit-backdrop-filter: blur(18px) saturate(1.5); backdrop-filter: blur(18px) saturate(1.5); border: 1px solid var(--glass-line); }
+.daily { border-color: var(--glass-line); }
+.daily.gk, .daily.lotd { background: linear-gradient(135deg, var(--glass-strong), var(--glass)); }
+.chip[aria-pressed="true"] { background: var(--btn); color: var(--on-btn); border-color: var(--btn); }
+.btn-primary { background: var(--btn); color: var(--on-btn); box-shadow: 0 6px 18px rgba(23,20,46,.22); }
+.btn-ghost { background: var(--glass); border: 1px solid var(--glass-line); }
+.cat-tile .dot { width: 26px; height: 26px; border-radius: 9px; background: linear-gradient(135deg, var(--c-dot, currentColor), color-mix(in srgb, var(--c-dot, currentColor) 50%, #fff)); }
+.cat-tile { min-height: 104px; }
+.opt.correct { background: color-mix(in srgb, var(--good) 16%, transparent); border-color: color-mix(in srgb, var(--good) 55%, transparent); }
+.opt.wrong { background: color-mix(in srgb, var(--bad) 14%, transparent); border-color: color-mix(in srgb, var(--bad) 55%, transparent); }
+.tag { background: var(--glass-strong); }
+.timer { background: var(--line); } .timer i { background: var(--grad); } .timer.low i { background: var(--bad); }
+.meter > i { background: var(--grad); }
+.bar-row .meter > i { background: var(--c); }
+.tabs { background: var(--glass-strong); -webkit-backdrop-filter: blur(20px) saturate(1.4); backdrop-filter: blur(20px) saturate(1.4); border-top: 1px solid var(--glass-line); }
+.tab[aria-current="page"] { color: var(--ink); }
+.flap { border-radius: 6px; box-shadow: 0 2px 8px rgba(80,60,160,.12); font-weight: 700; }
+.slot.found, .mine.found { background: color-mix(in srgb, var(--good) 18%, transparent); border-color: color-mix(in srgb, var(--good) 50%, transparent); }
+.icon-btn { background: var(--glass-strong); border: 1px solid var(--glass-line); }
+.sheet { background: var(--bg); }
+.clock { color: var(--accent); }
+.avatar { background: var(--grad); color: #fff; }
+.link { color: var(--accent); }
+</style>
+
+</head>
+<body>
+<div id="app"></div>
+<nav class="tabs" id="tabs" hidden></nav>
+<div id="sheet-root"></div>
+
+<script>
+// Polymath question bank — original questions written from public facts.
+// Fields: id, c (category), d (1 standard, 2 hard, 3 expert), q, a (answer),
+// alt (other accepted typed answers), w (wrong options for multiple choice),
+// f (fact shown after answering), mc (true = multiple choice only).
+
+const CATEGORIES = [
+  { id: 'sci', name: 'Science', color: '#4FC1B6' },
+  { id: 'his', name: 'History', color: '#D98BA8' },
+  { id: 'geo', name: 'Geography', color: '#7BC67E' },
+  { id: 'pol', name: 'Politics', color: '#6FA3E4' },
+  { id: 'cul', name: 'Culture', color: '#A58BE8' },
+];
+
+const DIFFICULTIES = [
+  { id: 1, name: 'Standard', blurb: 'Solid general knowledge' },
+  { id: 2, name: 'Hard', blurb: 'Pub-quiz champion territory' },
+  { id: 3, name: 'Expert', blurb: 'Obscure, precise, unforgiving' },
+];
+
+let n = 0;
+const Q = (c, d, q, a, alt, w, f, mc = false) => ({ id: `${c}${++n}`, c, d, q, a, alt, w, f, mc });
+
+const QUESTIONS = [
+  // ───────────── Science ─────────────
+  Q('sci', 1, 'What is the chemical symbol for tungsten?', 'W', [], ['Tu', 'Tg', 'Wo'], 'The symbol comes from wolfram, the element’s German name.'),
+  Q('sci', 1, 'Which planet in our solar system rotates the fastest, giving it the shortest day?', 'Jupiter', [], ['Saturn', 'Mercury', 'Neptune'], 'A day on Jupiter lasts just under 10 hours.'),
+  Q('sci', 1, 'What is the most abundant gas in Earth’s atmosphere?', 'Nitrogen', ['N2'], ['Oxygen', 'Argon', 'Carbon dioxide'], 'Nitrogen makes up about 78% of the air.'),
+  Q('sci', 1, 'How many bones are in a typical adult human body?', '206', [], ['196', '212', '230'], 'Babies start with around 300; many fuse as we grow.'),
+  Q('sci', 1, 'Which organelle is the site of protein synthesis?', 'Ribosome', ['Ribosomes'], ['Mitochondrion', 'Golgi apparatus', 'Lysosome'], 'Ribosomes translate messenger RNA into chains of amino acids.'),
+  Q('sci', 1, 'What is the SI unit of electrical resistance?', 'Ohm', ['Ohms'], ['Volt', 'Siemens', 'Tesla'], 'Named after the German physicist Georg Ohm.'),
+  Q('sci', 1, 'Which blood type is known as the universal red-cell donor?', 'O negative', ['O-', 'O neg', 'Oneg'], ['AB positive', 'A negative', 'B negative'], 'O-negative cells lack A, B and RhD antigens.'),
+  Q('sci', 1, 'Which particle carries the electromagnetic force?', 'Photon', ['Photons'], ['Gluon', 'W boson', 'Graviton'], 'Gluons carry the strong force; W and Z bosons carry the weak force.'),
+  Q('sci', 1, 'What is the only metal that is liquid at standard room temperature and pressure?', 'Mercury', ['Hg'], ['Gallium', 'Caesium', 'Bromine'], 'Gallium melts in your hand, but only at about 30 °C. Bromine is liquid too, but it is not a metal.'),
+  Q('sci', 1, 'What is the longest bone in the human body?', 'Femur', ['Thigh bone', 'Thighbone'], ['Tibia', 'Humerus', 'Fibula'], 'The femur is roughly a quarter of a person’s height.'),
+  Q('sci', 1, 'How many chromosomes are in a typical human body cell?', '46', ['23 pairs'], ['23', '44', '48'], 'That is 23 pairs; sperm and egg cells carry 23 each.'),
+  Q('sci', 1, 'Lack of which vitamin causes scurvy?', 'Vitamin C', ['C', 'Ascorbic acid'], ['Vitamin D', 'Vitamin B12', 'Vitamin A'], 'Sailors on long voyages carried citrus to prevent it.'),
+  Q('sci', 1, 'Which gland produces insulin?', 'Pancreas', [], ['Liver', 'Thyroid', 'Adrenal gland'], 'Insulin comes from the beta cells in the islets of Langerhans.'),
+  Q('sci', 2, 'Which element has the highest electronegativity?', 'Fluorine', ['F'], ['Oxygen', 'Chlorine', 'Nitrogen'], 'Fluorine scores 3.98 on the Pauling scale.'),
+  Q('sci', 2, 'What is the name of the boundary between Earth’s crust and mantle?', 'Mohorovičić discontinuity', ['Moho', 'Mohorovicic discontinuity', 'Mohorovicic', 'Moho discontinuity'], ['Gutenberg discontinuity', 'Lehmann discontinuity', 'Conrad discontinuity'], 'Identified in 1909 by Croatian seismologist Andrija Mohorovičić.'),
+  Q('sci', 2, 'Triton orbits which planet?', 'Neptune', [], ['Uranus', 'Saturn', 'Jupiter'], 'Triton orbits backwards, suggesting it is a captured object.'),
+  Q('sci', 2, 'What is the largest moon in the solar system?', 'Ganymede', [], ['Titan', 'Callisto', 'Io'], 'Jupiter’s Ganymede is larger than the planet Mercury.'),
+  Q('sci', 2, 'What is the approximate half-life of carbon-14?', 'About 5,730 years', [], ['About 1,620 years', 'About 12,400 years', 'About 50,000 years'], 'That half-life is why radiocarbon dating works back to about 50,000 years.', true),
+  Q('sci', 2, 'Which noble gas is the most abundant in Earth’s atmosphere?', 'Argon', ['Ar'], ['Neon', 'Helium', 'Krypton'], 'Argon is close to 1% of the air, mostly from decay of potassium-40.'),
+  Q('sci', 2, 'Which of these is Avogadro’s number?', '6.022 × 10²³', [], ['2.998 × 10⁸', '6.674 × 10⁻¹¹', '1.381 × 10⁻²³'], 'The others are the speed of light, the gravitational constant and Boltzmann’s constant.', true),
+  Q('sci', 2, 'What word describes animals that are mainly active at dawn and dusk?', 'Crepuscular', [], ['Nocturnal', 'Diurnal', 'Cathemeral'], 'Deer, rabbits and many cats are crepuscular.'),
+  Q('sci', 2, 'Which subatomic particle did J. J. Thomson discover in 1897?', 'Electron', ['Electrons'], ['Proton', 'Neutron', 'Positron'], 'He measured the charge-to-mass ratio of cathode rays.'),
+  Q('sci', 2, 'Which enzyme in saliva begins the digestion of starch?', 'Amylase', ['Salivary amylase', 'Ptyalin'], ['Pepsin', 'Lipase', 'Trypsin'], 'Chew bread long enough and it starts to taste sweet.'),
+  Q('sci', 2, 'On which planet is a day (one rotation) longer than its year?', 'Venus', [], ['Mercury', 'Mars', 'Uranus'], 'Venus takes 243 Earth days to rotate but 225 to orbit the Sun.'),
+  Q('sci', 2, 'Who formulated the three laws of planetary motion?', 'Johannes Kepler', ['Kepler'], ['Nicolaus Copernicus', 'Tycho Brahe', 'Galileo Galilei'], 'Kepler built them from Tycho Brahe’s observations of Mars.'),
+  Q('sci', 2, 'Where in the cell does the Krebs cycle take place?', 'Mitochondrial matrix', ['Mitochondria', 'Mitochondrion', 'Matrix'], ['Cytoplasm', 'Endoplasmic reticulum', 'Nucleus'], 'It is also called the citric acid cycle.'),
+  Q('sci', 2, 'Which element was detected in the Sun’s spectrum before it was found on Earth?', 'Helium', ['He'], ['Neon', 'Argon', 'Hydrogen'], 'Seen during the 1868 solar eclipse; named after Helios, the Sun.'),
+  Q('sci', 2, 'What is the longest nerve in the human body?', 'Sciatic nerve', ['Sciatic'], ['Vagus nerve', 'Femoral nerve', 'Ulnar nerve'], 'It runs from the lower back down each leg.'),
+  Q('sci', 2, 'Which hormone does the pineal gland produce?', 'Melatonin', [], ['Cortisol', 'Oxytocin', 'Thyroxine'], 'Melatonin helps regulate the sleep–wake cycle.'),
+  Q('sci', 2, 'Which mineral sits at 1, the softest point, on the Mohs scale?', 'Talc', [], ['Gypsum', 'Calcite', 'Fluorite'], 'Diamond is 10; your fingernail is about 2.5.'),
+  Q('sci', 2, 'What is the point in a planet’s orbit closest to the Sun called?', 'Perihelion', [], ['Aphelion', 'Perigee', 'Apogee'], 'Earth reaches perihelion in early January.'),
+  Q('sci', 2, 'Which element has the chemical symbol Sb?', 'Antimony', [], ['Tin', 'Strontium', 'Samarium'], 'Sb comes from the Latin stibium.'),
+  Q('sci', 2, 'What force binds quarks together inside protons and neutrons?', 'Strong force', ['Strong nuclear force', 'Strong interaction', 'Strong'], ['Weak force', 'Electromagnetism', 'Gravity'], 'It is carried by gluons and does not weaken with distance, so quarks can’t be pulled apart.'),
+  Q('sci', 2, 'What is absolute zero in degrees Celsius?', '−273.15 °C', [], ['−459.67 °C', '−100 °C', '−373.15 °C'], '−459.67 is absolute zero in Fahrenheit.', true),
+  Q('sci', 3, 'Which physicist first predicted the existence of antimatter?', 'Paul Dirac', ['Dirac'], ['Werner Heisenberg', 'Wolfgang Pauli', 'Richard Feynman'], 'His 1928 equation implied the positron, found in 1932.'),
+  Q('sci', 3, 'Roughly what is the Chandrasekhar limit, the maximum mass of a stable white dwarf?', '1.4 solar masses', [], ['0.8 solar masses', '3 solar masses', '8 solar masses'], 'Beyond it, electron degeneracy pressure can no longer resist gravity.', true),
+  Q('sci', 3, 'What is the SI base unit of luminous intensity?', 'Candela', ['cd'], ['Lumen', 'Lux', 'Watt'], 'Lumens and lux are derived from the candela.'),
+  Q('sci', 3, 'Which chemist said the ring structure of benzene came to him in a daydream of a snake?', 'August Kekulé', ['Kekule', 'Kekulé', 'August Kekule'], ['Michael Faraday', 'Dmitri Mendeleev', 'Justus von Liebig'], 'Faraday had isolated benzene in 1825.'),
+  Q('sci', 3, 'What is the H–O–H bond angle in a water molecule?', 'About 104.5°', [], ['90°', '109.5°', '120°'], 'Two lone pairs squeeze it below the 109.5° tetrahedral angle.', true),
+  Q('sci', 3, 'Which was the first eukaryote to have its whole genome sequenced, in 1996?', 'Baker’s yeast', ['Yeast', 'Saccharomyces cerevisiae', 'Bakers yeast', "Baker's yeast", 'Brewers yeast'], ['Fruit fly', 'C. elegans', 'Arabidopsis'], 'Its genome has about 6,000 genes.'),
+  Q('sci', 3, 'Roughly when did the Cambrian explosion begin?', 'About 540 million years ago', [], ['About 250 million years ago', 'About 66 million years ago', 'About 1.2 billion years ago'], 'Most major animal groups appear in the fossil record then.', true),
+  Q('sci', 3, 'The first Bose–Einstein condensate, made in 1995, used atoms of which element?', 'Rubidium', ['Rb', 'Rubidium-87'], ['Helium', 'Potassium', 'Neon'], 'Cornell and Wieman cooled rubidium-87 to about 170 nanokelvin.'),
+  Q('sci', 3, 'What is the name of the protein that stores oxygen in muscle?', 'Myoglobin', [], ['Haemoglobin', 'Myosin', 'Ferritin'], 'Diving mammals have very high concentrations of it.'),
+
+  // ───────────── History ─────────────
+  Q('his', 1, 'In which year did the Berlin Wall fall?', '1989', [], ['1987', '1991', '1985'], 'It fell on 9 November 1989.'),
+  Q('his', 1, 'Who was the first Roman emperor?', 'Augustus', ['Octavian', 'Caesar Augustus', 'Octavius'], ['Julius Caesar', 'Tiberius', 'Nero'], 'Julius Caesar was dictator but never emperor.'),
+  Q('his', 1, 'In which year did the Titanic sink?', '1912', [], ['1911', '1914', '1905'], 'It sank on 15 April, on its maiden voyage.'),
+  Q('his', 1, 'Who posted the Ninety-five Theses in 1517?', 'Martin Luther', ['Luther'], ['John Calvin', 'Huldrych Zwingli', 'Erasmus'], 'Their spread sparked the Protestant Reformation.'),
+  Q('his', 1, 'Which ancient wonder stood at Alexandria?', 'The Lighthouse', ['Lighthouse', 'Pharos', 'Lighthouse of Alexandria', 'Pharos of Alexandria'], ['The Colossus', 'The Hanging Gardens', 'The Mausoleum'], 'The Pharos stood for more than 1,500 years before earthquakes toppled it.'),
+  Q('his', 1, 'In which year was the Battle of Hastings fought?', '1066', [], ['1086', '1016', '1215'], 'William of Normandy defeated Harold II.'),
+  Q('his', 1, 'Which civilisation built Machu Picchu?', 'Inca', ['Incas', 'Inca Empire', 'Incan'], ['Aztec', 'Maya', 'Olmec'], 'Probably built for the emperor Pachacuti in the 1400s.'),
+  Q('his', 1, 'In which city was Archduke Franz Ferdinand assassinated in 1914?', 'Sarajevo', [], ['Vienna', 'Belgrade', 'Budapest'], 'Gavrilo Princip fired the shots on 28 June 1914.'),
+  Q('his', 1, 'Which Carthaginian general crossed the Alps with war elephants?', 'Hannibal', ['Hannibal Barca'], ['Hamilcar', 'Hasdrubal', 'Scipio'], 'He invaded Italy in 218 BC during the Second Punic War.'),
+  Q('his', 1, 'In which year was Magna Carta sealed?', '1215', [], ['1066', '1265', '1189'], 'King John sealed it at Runnymede.'),
+  Q('his', 1, 'What was the first artificial satellite, launched in 1957?', 'Sputnik 1', ['Sputnik'], ['Vostok 1', 'Luna 2', 'Explorer 1'], 'It beeped its way around Earth for three weeks.'),
+  Q('his', 1, 'What was the name of the ship on which Charles Darwin sailed?', 'HMS Beagle', ['Beagle', 'The Beagle'], ['HMS Endeavour', 'HMS Bounty', 'HMS Victory'], 'The voyage lasted almost five years, from 1831 to 1836.'),
+  Q('his', 2, 'Which set of treaties ended the Thirty Years’ War in 1648?', 'Peace of Westphalia', ['Westphalia', 'Treaty of Westphalia'], ['Peace of Utrecht', 'Peace of Augsburg', 'Treaty of Paris'], 'It is often cited as the start of modern state sovereignty.'),
+  Q('his', 2, 'Which dynasty built most of the Great Wall of China that stands today?', 'Ming', ['Ming dynasty'], ['Qin', 'Han', 'Tang'], 'The Qin built earlier walls, mostly of rammed earth.'),
+  Q('his', 2, 'Who was the last tsar of Russia?', 'Nicholas II', ['Nicholas'], ['Alexander III', 'Alexander II', 'Peter III'], 'He abdicated in 1917 and was killed in 1918.'),
+  Q('his', 2, 'Besides hieroglyphic and demotic, which script appears on the Rosetta Stone?', 'Ancient Greek', ['Greek'], ['Latin', 'Aramaic', 'Coptic'], 'The Greek text let scholars crack the hieroglyphs.'),
+  Q('his', 2, 'Who was the first emperor of a unified China?', 'Qin Shi Huang', ['Shi Huangdi', 'Qin Shihuang', 'Ying Zheng', 'Qin Shi Huangdi'], ['Liu Bang', 'Kublai Khan', 'Emperor Wu of Han'], 'He unified China in 221 BC and was buried with the Terracotta Army.'),
+  Q('his', 2, 'In which year did the Meiji Restoration begin?', '1868', [], ['1853', '1889', '1905'], '1853 was when Commodore Perry arrived in Japan.'),
+  Q('his', 2, 'Which Byzantine emperor built the Hagia Sophia that was completed in 537?', 'Justinian I', ['Justinian', 'Justinian the Great'], ['Constantine I', 'Theodosius II', 'Basil II'], 'It was the world’s largest cathedral for nearly 1,000 years.'),
+  Q('his', 2, 'Which Aztec ruler met Hernán Cortés in 1519?', 'Moctezuma II', ['Moctezuma', 'Montezuma', 'Montezuma II'], ['Cuauhtémoc', 'Itzcoatl', 'Ahuitzotl'], 'Cuauhtémoc was the last Aztec emperor.'),
+  Q('his', 2, 'Which English king won the Battle of Agincourt in 1415?', 'Henry V', [], ['Edward III', 'Richard II', 'Henry IV'], 'English longbowmen were decisive.'),
+  Q('his', 2, 'Which Ottoman sultan conquered Constantinople in 1453?', 'Mehmed II', ['Mehmed', 'Mehmet II', 'Mehmed the Conqueror'], ['Suleiman I', 'Selim I', 'Bayezid I'], 'He was just 21 years old.'),
+  Q('his', 2, 'Which was the first self-governing country to give all women the vote, in 1893?', 'New Zealand', ['NZ'], ['Australia', 'Finland', 'Norway'], 'Kate Sheppard led the petition campaign.'),
+  Q('his', 2, 'Which pharaoh built the Great Pyramid of Giza?', 'Khufu', ['Cheops'], ['Khafre', 'Menkaure', 'Djoser'], 'It was the world’s tallest structure for about 3,800 years.'),
+  Q('his', 2, 'Which 1494 treaty divided newly found lands between Spain and Portugal?', 'Treaty of Tordesillas', ['Tordesillas'], ['Treaty of Zaragoza', 'Treaty of Utrecht', 'Treaty of Lisbon'], 'It is why Brazil speaks Portuguese.'),
+  Q('his', 2, 'In which year did the Western Roman Empire traditionally fall?', '476', ['476 AD', 'AD 476'], ['410', '455', '527'], 'Rome was sacked in 410 and 455, but the last emperor was deposed in 476.'),
+  Q('his', 2, 'Which Indian emperor embraced Buddhism after the bloody Kalinga War?', 'Ashoka', ['Asoka', 'Ashoka the Great'], ['Chandragupta Maurya', 'Akbar', 'Harsha'], 'His pillar edicts spread across the subcontinent.'),
+  Q('his', 2, 'The Hanseatic League dominated trade around which sea?', 'Baltic Sea', ['Baltic'], ['Mediterranean Sea', 'Black Sea', 'Adriatic Sea'], 'Lübeck was its leading city.'),
+  Q('his', 2, 'Who was crowned Emperor of the Romans by Pope Leo III on Christmas Day 800?', 'Charlemagne', ['Charles the Great', 'Karl der Grosse', 'Carolus Magnus'], ['Clovis I', 'Pepin the Short', 'Louis the Pious'], 'Louis the Pious was his son and successor.'),
+  Q('his', 2, 'Who completed the first circumnavigation of the globe after Magellan was killed?', 'Juan Sebastián Elcano', ['Elcano', 'Juan Sebastian Elcano', 'del Cano'], ['Francis Drake', 'Vasco da Gama', 'Amerigo Vespucci'], 'Only 18 of about 270 men made it back in 1522.'),
+  Q('his', 2, 'The 1618 Defenestration of Prague helped trigger which war?', 'Thirty Years’ War', ['Thirty Years War', "Thirty Years' War", '30 Years War'], ['Hussite Wars', 'Seven Years’ War', 'War of the Spanish Succession'], 'The officials thrown from the window survived the fall.'),
+  Q('his', 3, 'Which Mongol general commanded at the Battle of Ain Jalut in 1260?', 'Kitbuqa', ['Kitbuqa Noyan', 'Ketbugha', 'Kitbugha'], ['Hulagu Khan', 'Möngke Khan', 'Subutai'], 'The Mamluks’ victory halted the Mongol advance into Egypt.'),
+  Q('his', 3, 'What was the capital of the Khmer Empire?', 'Angkor', ['Yasodharapura'], ['Ayutthaya', 'Bagan', 'Huế'], 'Angkor Wat sits within the old city area.'),
+  Q('his', 3, 'Which Greek city did Rome destroy in 146 BC, the same year as Carthage?', 'Corinth', [], ['Athens', 'Syracuse', 'Sparta'], 'Lucius Mummius razed the city.'),
+  Q('his', 3, 'Who deposed Romulus Augustulus, the last Western Roman emperor?', 'Odoacer', ['Odovacar', 'Odovacer'], ['Alaric', 'Theodoric', 'Attila'], 'Odoacer then ruled Italy as king.'),
+  Q('his', 3, 'Hong Xiuquan, leader of the Taiping Rebellion, claimed to be the younger brother of whom?', 'Jesus', ['Jesus Christ', 'Christ'], ['Buddha', 'Confucius', 'Laozi'], 'The rebellion killed an estimated 20–30 million people.'),
+  Q('his', 3, 'Who led the East India Company to victory at the Battle of Plassey in 1757?', 'Robert Clive', ['Clive'], ['Warren Hastings', 'Lord Cornwallis', 'Richard Wellesley'], 'The victory opened Bengal to Company rule.'),
+  Q('his', 3, 'Which pharaoh’s temple at Deir el-Bahari depicts a trading expedition to the Land of Punt?', 'Hatshepsut', [], ['Nefertiti', 'Cleopatra VII', 'Sobekneferu'], 'She ruled with full pharaonic titles for about two decades.'),
+  Q('his', 3, 'Which year is known as the Year of the Four Emperors in Rome?', 'AD 69', ['69', '69 AD'], ['AD 193', 'AD 238', 'AD 14'], 'Galba, Otho, Vitellius and Vespasian. AD 193 had five emperors.'),
+  Q('his', 3, 'The Mali Empire ruler Mansa Musa made a famous pilgrimage to Mecca in which century?', '14th century', ['14th', '1300s', 'Fourteenth'], ['12th century', '13th century', '15th century'], 'His spending in Cairo in 1324 depressed the price of gold for years.'),
+  Q('his', 3, 'Which treaty in 1842 ended the First Opium War and ceded Hong Kong Island to Britain?', 'Treaty of Nanking', ['Nanking', 'Treaty of Nanjing', 'Nanjing'], ['Treaty of Tientsin', 'Treaty of Shimonoseki', 'Treaty of Aigun'], 'It was the first of the so-called unequal treaties.'),
+
+  // ───────────── Geography ─────────────
+  Q('geo', 1, 'What is the capital of Kazakhstan?', 'Astana', [], ['Almaty', 'Bishkek', 'Tashkent'], 'It was called Nur-Sultan from 2019 to 2022.'),
+  Q('geo', 1, 'What is the largest desert in the world, counting polar deserts?', 'Antarctica', ['Antarctic', 'Antarctic Desert', 'Antarctic polar desert'], ['Sahara', 'Arctic', 'Gobi'], 'A desert is defined by low precipitation, not heat.'),
+  Q('geo', 1, 'Besides Paraguay, which South American country is landlocked?', 'Bolivia', [], ['Ecuador', 'Uruguay', 'Guyana'], 'Bolivia lost its coast to Chile in the War of the Pacific.'),
+  Q('geo', 1, 'Which country has three capital cities?', 'South Africa', [], ['Nigeria', 'Tanzania', 'Ivory Coast'], 'Pretoria, Cape Town and Bloemfontein.'),
+  Q('geo', 1, 'What is the deepest lake in the world?', 'Lake Baikal', ['Baikal'], ['Lake Tanganyika', 'Lake Superior', 'Caspian Sea'], 'It reaches about 1,640 m and holds about a fifth of the world’s unfrozen fresh surface water.'),
+  Q('geo', 1, 'What is the highest mountain in Africa?', 'Kilimanjaro', ['Mount Kilimanjaro', 'Mt Kilimanjaro'], ['Mount Kenya', 'Ras Dashen', 'Mount Stanley'], 'Its summit, Uhuru Peak, is 5,895 m.'),
+  Q('geo', 1, 'What is the capital of Nigeria?', 'Abuja', [], ['Lagos', 'Ibadan', 'Kano'], 'Abuja replaced Lagos as capital in 1991.'),
+  Q('geo', 1, 'Which country is the only one with a non-rectangular national flag?', 'Nepal', [], ['Bhutan', 'Switzerland', 'Vatican City'], 'Its two stacked pennants represent the Himalayas.'),
+  Q('geo', 1, 'What is the world’s largest lake by surface area?', 'Caspian Sea', ['Caspian'], ['Lake Superior', 'Lake Victoria', 'Lake Baikal'], 'It is salty, but counts as a lake because it is landlocked.'),
+  Q('geo', 1, 'Which strait separates Asia from North America?', 'Bering Strait', ['Bering'], ['Strait of Magellan', 'Davis Strait', 'Strait of Malacca'], 'It is about 82 km wide at its narrowest.'),
+  Q('geo', 1, 'Greenland is an autonomous territory of which country?', 'Denmark', ['Kingdom of Denmark'], ['Norway', 'Iceland', 'Canada'], 'It is the world’s largest island that is not a continent.'),
+  Q('geo', 1, 'In which country is the Atacama Desert mostly found?', 'Chile', [], ['Peru', 'Argentina', 'Bolivia'], 'Some weather stations there have never recorded rain.'),
+  Q('geo', 2, 'What is the capital of Bhutan?', 'Thimphu', [], ['Paro', 'Kathmandu', 'Punakha'], 'Thimphu famously has no traffic lights.'),
+  Q('geo', 2, 'What is the capital of Burkina Faso?', 'Ouagadougou', [], ['Bamako', 'Niamey', 'Bobo-Dioulasso'], 'Bobo-Dioulasso is the second-largest city.'),
+  Q('geo', 2, 'Which river flows through Baghdad?', 'Tigris', [], ['Euphrates', 'Jordan', 'Karun'], 'The Euphrates runs roughly parallel, to the west.'),
+  Q('geo', 2, 'What is the smallest country in Africa by area?', 'Seychelles', [], ['The Gambia', 'São Tomé and Príncipe', 'Comoros'], 'On the mainland, the smallest is The Gambia.'),
+  Q('geo', 2, 'Which country has the longest coastline in the world?', 'Canada', [], ['Indonesia', 'Russia', 'Norway'], 'Its coastline is over 200,000 km including its islands.'),
+  Q('geo', 2, 'What is the capital of Mongolia?', 'Ulaanbaatar', ['Ulan Bator', 'Ulaanbaatar City', 'Ulan Baatar'], ['Erdenet', 'Hohhot', 'Darkhan'], 'It is the coldest national capital on average.'),
+  Q('geo', 2, 'Which of these capitals is NOT on the Danube?', 'Bucharest', [], ['Vienna', 'Bratislava', 'Belgrade'], 'Budapest is the fourth capital on the Danube.', true),
+  Q('geo', 2, 'Which country has more ancient pyramids than Egypt?', 'Sudan', [], ['Mexico', 'Peru', 'Libya'], 'Sudan’s Nubian pyramids, many at Meroë, number over 200.'),
+  Q('geo', 2, 'Mount Elbrus, Europe’s highest peak, is in which country?', 'Russia', [], ['Georgia', 'Turkey', 'Armenia'], 'It is a dormant volcano in the Caucasus.'),
+  Q('geo', 2, 'What is the capital of Lesotho?', 'Maseru', [], ['Mbabane', 'Gaborone', 'Maputo'], 'Lesotho is entirely surrounded by South Africa.'),
+  Q('geo', 2, 'What is the capital of Eritrea?', 'Asmara', [], ['Djibouti', 'Massawa', 'Addis Ababa'], 'Its Italian modernist architecture is UNESCO-listed.'),
+  Q('geo', 2, 'What is the longest continental mountain range in the world?', 'Andes', ['The Andes'], ['Rocky Mountains', 'Himalayas', 'Great Dividing Range'], 'It runs about 7,000 km along South America.'),
+  Q('geo', 2, 'Which sea is the only one with no land coastline?', 'Sargasso Sea', ['Sargasso'], ['Coral Sea', 'Weddell Sea', 'Tasman Sea'], 'It is bounded by ocean currents in the North Atlantic.'),
+  Q('geo', 2, 'What is the capital of Liechtenstein?', 'Vaduz', [], ['Schaan', 'Bern', 'Andorra la Vella'], 'Schaan is actually the larger town.'),
+  Q('geo', 2, 'Bandar Seri Begawan is the capital of which country?', 'Brunei', [], ['Malaysia', 'Timor-Leste', 'Philippines'], 'Brunei occupies two pieces of Borneo’s north coast.'),
+  Q('geo', 2, 'Which lake is generally cited as the source of the White Nile?', 'Lake Victoria', ['Victoria'], ['Lake Tana', 'Lake Albert', 'Lake Tanganyika'], 'Lake Tana feeds the Blue Nile.'),
+  Q('geo', 2, 'What has been the capital of Myanmar since 2006?', 'Naypyidaw', ['Nay Pyi Taw', 'Naypyitaw'], ['Yangon', 'Mandalay', 'Bago'], 'Yangon remains the largest city.'),
+  Q('geo', 3, 'What is the capital of Palau?', 'Ngerulmud', [], ['Koror', 'Majuro', 'Funafuti'], 'Koror was the capital until 2006.'),
+  Q('geo', 3, 'What is the capital of Tuvalu?', 'Funafuti', [], ['Tarawa', 'Apia', 'Nukuʻalofa'], 'Tarawa is Kiribati’s capital; Apia is Samoa’s.'),
+  Q('geo', 3, 'Paramaribo is the capital of which country?', 'Suriname', [], ['Guyana', 'French Guiana', 'Belize'], 'Dutch is the official language.'),
+  Q('geo', 3, 'What is the world’s southernmost national capital?', 'Wellington', [], ['Canberra', 'Buenos Aires', 'Montevideo'], 'Wellington sits at about 41°S.'),
+  Q('geo', 3, 'Which country has the most time zones, including overseas territories?', 'France', [], ['Russia', 'United States', 'United Kingdom'], 'Its territories stretch from the Pacific to the Indian Ocean.'),
+  Q('geo', 3, 'The Darién Gap separates Panama from which country?', 'Colombia', [], ['Venezuela', 'Costa Rica', 'Ecuador'], 'It is the only break in the Pan-American Highway.'),
+  Q('geo', 3, 'Which river has the largest discharge of water in the world?', 'Amazon', ['Amazon River'], ['Congo', 'Ganges', 'Yangtze'], 'It discharges more than the next several rivers combined.'),
+
+  // ───────────── Politics ─────────────
+  Q('pol', 1, 'How many permanent members does the UN Security Council have?', '5', ['Five'], ['7', '10', '15'], 'China, France, Russia, the UK and the US.'),
+  Q('pol', 1, 'In which city is the International Court of Justice?', 'The Hague', ['Hague', 'Den Haag'], ['Geneva', 'New York', 'Brussels'], 'It sits in the Peace Palace.'),
+  Q('pol', 1, 'How many justices sit on the US Supreme Court?', '9', ['Nine'], ['7', '11', '12'], 'The number has been nine since 1869.'),
+  Q('pol', 1, 'What is the name of Israel’s parliament?', 'Knesset', ['The Knesset'], ['Majlis', 'Sejm', 'Duma'], 'It has 120 members.'),
+  Q('pol', 1, 'Which US founding document opens with the words “We the People”?', 'The Constitution', ['Constitution', 'US Constitution', 'United States Constitution'], ['Declaration of Independence', 'Bill of Rights', 'Federalist Papers'], 'It was signed in Philadelphia in 1787.'),
+  Q('pol', 1, 'Who was Australia’s first Prime Minister?', 'Edmund Barton', ['Barton'], ['Alfred Deakin', 'Henry Parkes', 'Joseph Cook'], 'He took office at Federation in 1901.'),
+  Q('pol', 1, 'What is the minimum age to become President of the United States?', '35', ['Thirty-five', 'Thirty five'], ['30', '40', '25'], 'Senators must be 30; representatives 25.'),
+  Q('pol', 1, 'Who wrote the political treatise “Leviathan” (1651)?', 'Thomas Hobbes', ['Hobbes'], ['John Locke', 'Jean-Jacques Rousseau', 'Niccolò Machiavelli'], 'Hobbes argued for a strong sovereign to avoid a war of all against all.'),
+  Q('pol', 1, 'What is the term for a legislature with two chambers?', 'Bicameral', [], ['Unicameral', 'Tricameral', 'Federal'], 'Most large democracies are bicameral.'),
+  Q('pol', 1, 'Who was US President during the Cuban Missile Crisis?', 'John F. Kennedy', ['Kennedy', 'JFK', 'John Kennedy'], ['Dwight Eisenhower', 'Lyndon Johnson', 'Richard Nixon'], 'The crisis lasted 13 days in October 1962.'),
+  Q('pol', 1, 'The Treaty of Waitangi (1840) was signed between the British Crown and which people?', 'Māori', ['Maori'], ['Aboriginal Australians', 'Samoans', 'Tongans'], 'It is regarded as New Zealand’s founding document.'),
+  Q('pol', 2, 'What is Japan’s national legislature called?', 'National Diet', ['Diet', 'Kokkai'], ['Knesset', 'Bundestag', 'Storting'], 'It has two houses: Representatives and Councillors.'),
+  Q('pol', 2, 'What is the lower house of Poland’s parliament called?', 'Sejm', [], ['Seimas', 'Riksdag', 'Rada'], 'The Seimas is Lithuania’s parliament.'),
+  Q('pol', 2, 'In which city is the official seat of the European Parliament?', 'Strasbourg', [], ['Brussels', 'Luxembourg', 'Frankfurt'], 'It also meets in Brussels, and its secretariat is in Luxembourg.'),
+  Q('pol', 2, 'Who became the world’s first female prime minister, in 1960?', 'Sirimavo Bandaranaike', ['Bandaranaike', 'Sirimavo'], ['Indira Gandhi', 'Golda Meir', 'Margaret Thatcher'], 'She led Ceylon, now Sri Lanka.'),
+  Q('pol', 2, 'Who is Australia’s longest-serving Prime Minister?', 'Robert Menzies', ['Menzies'], ['John Howard', 'Bob Hawke', 'Malcolm Fraser'], 'He served over 18 years across two stints.'),
+  Q('pol', 2, 'How many senators does each Australian state elect?', '12', ['Twelve'], ['6', '10', '14'], 'The territories elect two each.'),
+  Q('pol', 2, 'Which amendment to the US Constitution abolished slavery?', '13th Amendment', ['13th', 'Thirteenth', '13', 'Thirteenth Amendment'], ['14th Amendment', '15th Amendment', '19th Amendment'], 'It was ratified in December 1865.'),
+  Q('pol', 2, 'The Althing, one of the world’s oldest parliaments, belongs to which country?', 'Iceland', [], ['Norway', 'Isle of Man', 'Faroe Islands'], 'It was founded in 930. The Isle of Man’s Tynwald also claims great age.'),
+  Q('pol', 2, 'How many member states does the United Nations have?', '193', [], ['191', '195', '197'], 'South Sudan became the 193rd in 2011.'),
+  Q('pol', 2, 'Which 1992 treaty created the European Union?', 'Maastricht Treaty', ['Maastricht', 'Treaty of Maastricht', 'Treaty on European Union'], ['Treaty of Rome', 'Treaty of Lisbon', 'Treaty of Nice'], 'It also laid the path to the euro.'),
+  Q('pol', 2, 'In which city was the North Atlantic Treaty signed in 1949?', 'Washington, D.C.', ['Washington', 'Washington DC', 'DC'], ['Brussels', 'London', 'Paris'], 'NATO’s headquarters later moved to Brussels.'),
+  Q('pol', 2, 'The Folketing is the parliament of which country?', 'Denmark', [], ['Norway', 'Sweden', 'Finland'], 'Norway has the Storting; Sweden, the Riksdag; Finland, the Eduskunta.'),
+  Q('pol', 2, 'Who wrote “The Spirit of the Laws”, arguing for a separation of powers?', 'Montesquieu', ['Baron de Montesquieu'], ['Voltaire', 'Jean-Jacques Rousseau', 'John Locke'], 'It heavily influenced the US Constitution.'),
+  Q('pol', 2, 'What is the name of China’s national legislature?', 'National People’s Congress', ['NPC', "National People's Congress", 'National Peoples Congress'], ['Politburo', 'State Council', 'CPPCC'], 'With nearly 3,000 delegates, it is the largest legislature in the world.'),
+  Q('pol', 2, 'In which year did Australia hold its referendum on becoming a republic?', '1999', [], ['1997', '2001', '1988'], 'About 55% voted No.'),
+  Q('pol', 2, 'What is Germany’s chamber representing the federal states called?', 'Bundesrat', [], ['Bundestag', 'Landtag', 'Reichstag'], 'The Bundestag is the directly elected chamber.'),
+  Q('pol', 2, 'How many electoral votes does a candidate need to win the US presidency?', '270', [], ['269', '271', '300'], 'That is a majority of 538.'),
+  Q('pol', 2, 'Which country was the first to legalise same-sex marriage nationwide, in 2001?', 'Netherlands', ['The Netherlands', 'Holland'], ['Belgium', 'Denmark', 'Canada'], 'Belgium followed in 2003.'),
+  Q('pol', 2, 'Who was the first US president to serve two non-consecutive terms?', 'Grover Cleveland', ['Cleveland'], ['Benjamin Harrison', 'Andrew Jackson', 'Martin Van Buren'], 'He was the 22nd and 24th president.'),
+  Q('pol', 3, 'How many members sit on Switzerland’s Federal Council, its collective executive?', '7', ['Seven'], ['5', '9', '26'], 'The presidency rotates among them every year.'),
+  Q('pol', 3, 'Elections to Ireland’s Dáil use which voting system?', 'Single transferable vote', ['STV', 'Single Transferable Vote'], ['First past the post', 'Mixed-member proportional', 'Party-list PR'], 'Voters rank candidates in multi-member constituencies.'),
+  Q('pol', 3, 'What does the D’Hondt method calculate?', 'Seat allocation under proportional representation', [], ['Electoral district boundaries', 'Order of succession', 'Campaign spending limits'], 'It slightly favours larger parties.', true),
+  Q('pol', 3, 'Which country left the Commonwealth in 1949 on becoming a republic?', 'Ireland', ['Republic of Ireland'], ['India', 'South Africa', 'Pakistan'], 'India became a republic in 1950 but stayed in, setting the modern template.'),
+  Q('pol', 3, 'Arrow’s impossibility theorem is about what?', 'Ranked voting systems', [], ['Nuclear deterrence', 'Trade tariffs', 'Separation of powers'], 'No ranked system can satisfy a small set of fairness criteria at once.', true),
+  Q('pol', 3, 'Which political philosopher wrote “The Social Contract” (1762)?', 'Jean-Jacques Rousseau', ['Rousseau'], ['Voltaire', 'Denis Diderot', 'Thomas Paine'], 'It opens by saying man is born free but is everywhere in chains.'),
+  Q('pol', 3, 'Which body formally elects the President of Germany?', 'Federal Convention', ['Bundesversammlung'], ['Bundestag', 'Bundesrat', 'Federal Constitutional Court'], 'It is made up of the Bundestag plus an equal number of state delegates.'),
+  Q('pol', 3, 'Which 1931 law gave full legislative independence to dominions such as Canada?', 'Statute of Westminster', ['Statute of Westminster 1931'], ['Balfour Declaration', 'British North America Act', 'Act of Union'], 'Australia did not adopt it until 1942.'),
+
+  // ───────────── Culture ─────────────
+  Q('cul', 1, 'Who painted the ceiling of the Sistine Chapel?', 'Michelangelo', ['Michelangelo Buonarroti'], ['Raphael', 'Leonardo da Vinci', 'Botticelli'], 'He painted it between 1508 and 1512.'),
+  Q('cul', 1, 'Who wrote “One Hundred Years of Solitude”?', 'Gabriel García Márquez', ['Garcia Marquez', 'Gabriel Garcia Marquez', 'Marquez', 'Gabo'], ['Jorge Luis Borges', 'Mario Vargas Llosa', 'Isabel Allende'], 'It follows seven generations of the Buendía family.'),
+  Q('cul', 1, 'Which language has the most native speakers?', 'Mandarin Chinese', ['Mandarin', 'Chinese'], ['Spanish', 'English', 'Hindi'], 'English has the most total speakers when learners are counted.'),
+  Q('cul', 1, 'Who wrote “Crime and Punishment”?', 'Fyodor Dostoevsky', ['Dostoevsky', 'Dostoyevsky', 'Fyodor Dostoyevsky'], ['Leo Tolstoy', 'Anton Chekhov', 'Nikolai Gogol'], 'Published in 1866, it follows the student Raskolnikov.'),
+  Q('cul', 1, 'Who sculpted “The Thinker”?', 'Auguste Rodin', ['Rodin'], ['Gian Lorenzo Bernini', 'Antonio Canova', 'Donatello'], 'It began as part of his Gates of Hell.'),
+  Q('cul', 1, 'With which art movement is Salvador Dalí most associated?', 'Surrealism', ['Surrealist'], ['Cubism', 'Dada', 'Fauvism'], 'His melting clocks appear in The Persistence of Memory.'),
+  Q('cul', 1, 'Who wrote “Don Quixote”?', 'Miguel de Cervantes', ['Cervantes'], ['Lope de Vega', 'Federico García Lorca', 'Francisco de Quevedo'], 'Often called the first modern novel.'),
+  Q('cul', 1, 'In which city is the opera house La Scala?', 'Milan', ['Milano'], ['Rome', 'Venice', 'Naples'], 'Venice’s great opera house is La Fenice.'),
+  Q('cul', 1, 'Which novel opens with the line “Call me Ishmael”?', 'Moby-Dick', ['Moby Dick'], ['The Old Man and the Sea', 'Treasure Island', 'Robinson Crusoe'], 'Herman Melville published it in 1851.'),
+  Q('cul', 1, 'Which architect designed Barcelona’s Sagrada Família?', 'Antoni Gaudí', ['Gaudi', 'Gaudí', 'Antoni Gaudi'], ['Lluís Domènech i Montaner', 'Josep Puig i Cadafalch', 'Ricardo Bofill'], 'Construction began in 1882.'),
+  Q('cul', 1, 'Which Shakespeare play features the magician Prospero?', 'The Tempest', ['Tempest'], ['Twelfth Night', 'The Winter’s Tale', 'Cymbeline'], 'It is often thought to be his last solo play.'),
+  Q('cul', 1, 'What is the Japanese art of flower arranging called?', 'Ikebana', [], ['Origami', 'Bonsai', 'Kintsugi'], 'It emphasises line, space and asymmetry.'),
+  Q('cul', 1, 'Who composed “The Four Seasons”?', 'Antonio Vivaldi', ['Vivaldi'], ['Johann Sebastian Bach', 'George Frideric Handel', 'Arcangelo Corelli'], 'Each of the four violin concertos came with a sonnet.'),
+  Q('cul', 1, 'In Greek mythology, who flew too close to the Sun on wings of wax?', 'Icarus', [], ['Daedalus', 'Phaethon', 'Perseus'], 'Daedalus, his father, made the wings.'),
+  Q('cul', 2, 'Who composed “The Rite of Spring”?', 'Igor Stravinsky', ['Stravinsky'], ['Claude Debussy', 'Sergei Prokofiev', 'Nikolai Rimsky-Korsakov'], 'Its 1913 Paris premiere nearly caused a riot.'),
+  Q('cul', 2, 'In Norse mythology, what is the name of the world tree?', 'Yggdrasil', [], ['Bifröst', 'Asgard', 'Mjölnir'], 'It links the nine worlds.'),
+  Q('cul', 2, 'Who painted “Las Meninas”?', 'Diego Velázquez', ['Velazquez', 'Velázquez', 'Diego Velazquez'], ['Francisco Goya', 'El Greco', 'Bartolomé Murillo'], 'The painter included himself at his easel.'),
+  Q('cul', 2, 'Who painted “The Garden of Earthly Delights”?', 'Hieronymus Bosch', ['Bosch'], ['Pieter Bruegel the Elder', 'Jan van Eyck', 'Albrecht Dürer'], 'It hangs in the Prado in Madrid.'),
+  Q('cul', 2, 'The Epic of Gilgamesh comes from which ancient region?', 'Mesopotamia', ['Mesopotamian', 'Sumer', 'Sumerian', 'Babylonia', 'Babylonian'], ['Egypt', 'Anatolia', 'Persia'], 'It is among the oldest surviving works of literature.'),
+  Q('cul', 2, 'Who composed the “Brandenburg Concertos”?', 'Johann Sebastian Bach', ['Bach', 'J.S. Bach', 'JS Bach'], ['George Frideric Handel', 'Antonio Vivaldi', 'Georg Philipp Telemann'], 'He dedicated them to a margrave of Brandenburg in 1721.'),
+  Q('cul', 2, 'Who wrote the novel “Dead Souls”?', 'Nikolai Gogol', ['Gogol'], ['Ivan Turgenev', 'Alexander Pushkin', 'Mikhail Lermontov'], 'Gogol burned much of the second volume before he died.'),
+  Q('cul', 2, 'What is the central holy scripture of Sikhism?', 'Guru Granth Sahib', ['Granth Sahib', 'Adi Granth'], ['The Vedas', 'The Tripitaka', 'The Avesta'], 'Sikhs regard it as their living, eternal Guru.'),
+  Q('cul', 2, 'Which Greek playwright wrote “Oedipus Rex”?', 'Sophocles', [], ['Euripides', 'Aeschylus', 'Aristophanes'], 'It was first performed around 429 BC.'),
+  Q('cul', 2, 'What is kintsugi?', 'Repairing broken pottery with gold', [], ['Folding paper into figures', 'Growing miniature trees', 'Ink-wash painting'], 'The repair celebrates the object’s history rather than hiding it.', true),
+  Q('cul', 2, 'Who wrote “Things Fall Apart”?', 'Chinua Achebe', ['Achebe'], ['Wole Soyinka', 'Ngũgĩ wa Thiong’o', 'Ben Okri'], 'Published in 1958, it is one of the most widely read African novels.'),
+  Q('cul', 2, 'Which Australian artist painted the famous Ned Kelly series?', 'Sidney Nolan', ['Nolan'], ['Arthur Streeton', 'Albert Namatjira', 'Brett Whiteley'], 'Kelly appears as a black square helmet with a slot for eyes.'),
+  Q('cul', 2, 'Which is generally considered the longest epic poem ever written?', 'Mahabharata', ['Mahābhārata', 'The Mahabharata'], ['Ramayana', 'Iliad', 'Shahnameh'], 'It has around 100,000 couplets.'),
+  Q('cul', 2, 'Who wrote “The Master and Margarita”?', 'Mikhail Bulgakov', ['Bulgakov'], ['Boris Pasternak', 'Vladimir Nabokov', 'Aleksandr Solzhenitsyn'], 'It was only published decades after his death.'),
+  Q('cul', 2, 'In which Indian city is the Taj Mahal?', 'Agra', [], ['Delhi', 'Jaipur', 'Lucknow'], 'Shah Jahan built it for his wife Mumtaz Mahal.'),
+  Q('cul', 3, 'What is the national epic poem of Finland?', 'Kalevala', ['The Kalevala'], ['Edda', 'Beowulf', 'Kalevipoeg'], 'The Kalevipoeg is Estonia’s national epic.'),
+  Q('cul', 3, 'Who wrote “The Tale of Genji”?', 'Murasaki Shikibu', ['Murasaki', 'Lady Murasaki'], ['Sei Shōnagon', 'Matsuo Bashō', 'Ki no Tsurayuki'], 'Written in the early 1000s, sometimes called the first novel.'),
+  Q('cul', 3, 'Who created the constructed language Esperanto?', 'L. L. Zamenhof', ['Zamenhof', 'Ludwik Zamenhof', 'LL Zamenhof'], ['J. R. R. Tolkien', 'Johann Martin Schleyer', 'Giuseppe Peano'], 'Schleyer created Volapük; Peano created Latino sine flexione.'),
+  Q('cul', 3, 'In which Paris museum are Monet’s large oval “Water Lilies” rooms?', 'Musée de l’Orangerie', ['Orangerie', "Musee de l'Orangerie", 'The Orangerie'], ['Musée d’Orsay', 'The Louvre', 'Centre Pompidou'], 'Monet donated them to France as a monument to peace.'),
+  Q('cul', 3, 'Which composer’s “Symphonie fantastique” follows an artist’s opium dream?', 'Hector Berlioz', ['Berlioz'], ['Franz Liszt', 'Camille Saint-Saëns', 'Georges Bizet'], 'It premiered in 1830.'),
+  Q('cul', 1, 'Which Dutch artist painted “The Night Watch”?', 'Rembrandt', ['Rembrandt van Rijn'], ['Johannes Vermeer', 'Frans Hals', 'Jan Steen'], 'It has been cut down on all sides since it was painted.'),
+  Q('cul', 3, 'The Persian “Shahnameh”, or Book of Kings, was written by which poet?', 'Ferdowsi', ['Firdausi', 'Firdowsi'], ['Rumi', 'Hafez', 'Omar Khayyam'], 'He finished it around 1010 after about 30 years’ work.'),
+  Q('cul', 1, 'What is the name of the Hindu festival of colours?', 'Holi', [], ['Diwali', 'Navratri', 'Pongal'], 'Diwali is the festival of lights.'),
+  Q('cul', 3, 'Which opera by Wagner opens the Ring cycle?', 'Das Rheingold', ['Rheingold', 'The Rhinegold'], ['Die Walküre', 'Siegfried', 'Götterdämmerung'], 'The whole cycle runs about 15 hours.'),
+];
+
+// JetPunk-style “name them all” quizzes. Each item: a (display), alt (also accepted).
+const L = (id, c, d, title, prompt, seconds, items) => ({ id, c, d, title, prompt, seconds, items: items.map(([a, ...alt]) => ({ a, alt })) });
+
+const LISTS = [
+  L('l1', 'geo', 1, 'Germany’s neighbours', 'Name every country that borders Germany.', 120, [
+    ['Denmark'], ['Poland'], ['Czechia', 'Czech Republic'], ['Austria'], ['Switzerland'], ['France'], ['Luxembourg'], ['Belgium'], ['Netherlands', 'Holland', 'The Netherlands'],
+  ]),
+  L('l2', 'geo', 2, 'Brazil’s neighbours', 'Name every country that borders Brazil (French Guiana counts as France).', 150, [
+    ['Uruguay'], ['Argentina'], ['Paraguay'], ['Bolivia'], ['Peru'], ['Colombia'], ['Venezuela'], ['Guyana'], ['Suriname'], ['France', 'French Guiana'],
+  ]),
+  L('l3', 'geo', 3, 'China’s neighbours', 'Name all 14 countries that share a land border with China.', 240, [
+    ['Afghanistan'], ['Bhutan'], ['India'], ['Kazakhstan'], ['Kyrgyzstan'], ['Laos'], ['Mongolia'], ['Myanmar', 'Burma'], ['Nepal'], ['North Korea', 'DPRK'], ['Pakistan'], ['Russia'], ['Tajikistan'], ['Vietnam'],
+  ]),
+  L('l4', 'geo', 1, 'Central America', 'Name the seven countries of Central America.', 120, [
+    ['Belize'], ['Guatemala'], ['Honduras'], ['El Salvador'], ['Nicaragua'], ['Costa Rica'], ['Panama'],
+  ]),
+  L('l5', 'pol', 1, 'Security Council', 'Name the five permanent members of the UN Security Council.', 60, [
+    ['China'], ['France'], ['Russia'], ['United Kingdom', 'UK', 'Britain', 'Great Britain'], ['United States', 'USA', 'US', 'America'],
+  ]),
+  L('l6', 'pol', 2, 'The G7', 'Name the seven countries in the G7.', 90, [
+    ['Canada'], ['France'], ['Germany'], ['Italy'], ['Japan'], ['United Kingdom', 'UK', 'Britain'], ['United States', 'USA', 'US', 'America'],
+  ]),
+  L('l7', 'sci', 2, 'Noble gases', 'Name the six naturally occurring noble gases.', 90, [
+    ['Helium'], ['Neon'], ['Argon'], ['Krypton'], ['Xenon'], ['Radon'],
+  ]),
+  L('l8', 'sci', 3, 'First 20 elements', 'Name the first 20 elements of the periodic table.', 240, [
+    ['Hydrogen'], ['Helium'], ['Lithium'], ['Beryllium'], ['Boron'], ['Carbon'], ['Nitrogen'], ['Oxygen'], ['Fluorine'], ['Neon'], ['Sodium'], ['Magnesium'], ['Aluminium', 'Aluminum'], ['Silicon'], ['Phosphorus'], ['Sulfur', 'Sulphur'], ['Chlorine'], ['Argon'], ['Potassium'], ['Calcium'],
+  ]),
+  L('l9', 'his', 2, 'Henry VIII’s wives', 'Name all six wives of Henry VIII (full names).', 120, [
+    ['Catherine of Aragon', 'Katherine of Aragon'], ['Anne Boleyn'], ['Jane Seymour'], ['Anne of Cleves'], ['Catherine Howard', 'Katherine Howard'], ['Catherine Parr', 'Katherine Parr'],
+  ]),
+  L('l10', 'his', 3, 'Seven Ancient Wonders', 'Name the Seven Wonders of the Ancient World.', 180, [
+    ['Great Pyramid of Giza', 'Great Pyramid', 'Pyramid of Giza', 'Pyramids'], ['Hanging Gardens of Babylon', 'Hanging Gardens'], ['Statue of Zeus at Olympia', 'Statue of Zeus'], ['Temple of Artemis', 'Temple of Artemis at Ephesus'], ['Mausoleum at Halicarnassus', 'Mausoleum'], ['Colossus of Rhodes', 'Colossus'], ['Lighthouse of Alexandria', 'Pharos', 'Pharos of Alexandria', 'Lighthouse'],
+  ]),
+  L('l11', 'pol', 1, 'Australian states', 'Name Australia’s six states.', 60, [
+    ['New South Wales', 'NSW'], ['Victoria', 'Vic'], ['Queensland', 'Qld'], ['South Australia', 'SA'], ['Western Australia', 'WA'], ['Tasmania', 'Tas'],
+  ]),
+  L('l12', 'cul', 2, 'Shakespeare’s tragedies', 'Name Shakespeare’s tragedies, as grouped in the First Folio plus Troilus and Cressida.', 180, [
+    ['Hamlet'], ['Macbeth'], ['King Lear', 'Lear'], ['Othello'], ['Romeo and Juliet', 'Romeo & Juliet'], ['Julius Caesar'], ['Antony and Cleopatra', 'Antony & Cleopatra'], ['Coriolanus'], ['Titus Andronicus'], ['Timon of Athens'], ['Troilus and Cressida', 'Troilus & Cressida'], ['Cymbeline'],
+  ]),
+];
+
+// Polymath game engine — pure JS, shared by the phone app and the web prototype.
+
+const normalize = (s) =>
+  String(s)
+    .normalize('NFD').replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .replace(/[’'`]/g, '')
+    .replace(/&/g, ' and ')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .replace(/^(the|a|an|mt|mount|lake|river) /, '')
+    .trim();
+
+function levenshtein(a, b) {
+  if (a === b) return 0;
+  const m = a.length, n = b.length;
+  if (!m) return n;
+  if (!n) return m;
+  let prev = Array.from({ length: n + 1 }, (_, j) => j);
+  for (let i = 1; i <= m; i++) {
+    const cur = [i];
+    for (let j = 1; j <= n; j++) {
+      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    }
+    prev = cur;
+  }
+  return prev[n];
+}
+
+// How many typos we forgive, by answer length. Numbers must be exact.
+const tolerance = (s) => (/^\d+$/.test(s) ? 0 : s.length <= 5 ? 0 : s.length <= 9 ? 1 : 2);
+
+const asNumber = (s) => {
+  const t = String(s).trim().replace(/[,\s]/g, '').replace(/^\$/, '').replace(/%$/, '');
+  return /^-?\d*\.?\d+$/.test(t) ? parseFloat(t) : null;
+};
+
+function matches(input, answer, alts = []) {
+  const n = asNumber(answer);
+  if (n !== null) return asNumber(input) !== null && Math.abs(asNumber(input) - n) < 1e-9;
+  const guess = normalize(input);
+  if (!guess) return false;
+  for (const target of [answer, ...alts].map(normalize)) {
+    if (!target) continue;
+    if (guess === target) return true;
+    if (levenshtein(guess, target) <= tolerance(target)) return true;
+  }
+  return false;
+}
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+// Pick questions: at the chosen difficulty, topped up from neighbouring levels if short.
+function buildRound(questions, { cats, difficulty, count, mode, recent = [] }) {
+  const pool = questions.filter((q) => cats.includes(q.c));
+  const seen = new Set(recent);
+  const rank = (q) => Math.abs(q.d - difficulty) * 10 + (seen.has(q.id) ? 5 : 0) + Math.random();
+  return [...pool]
+    .sort((x, y) => rank(x) - rank(y))
+    .slice(0, count)
+    .map((q) => {
+      const typeable = !q.mc && (!q.k || q.k === 'whoami') && q.a.length <= 32 && q.a.split(/\s+/).length <= 4;
+      const typed = mode === 'type' ? typeable : mode === 'mixed' ? typeable && Math.random() < 0.5 : false;
+      return { ...q, typed, options: typed || q.k === 'order' ? null : shuffle([q.a, ...q.w]) };
+    });
+}
+
+const TIME_LIMIT = { mc: 20, typed: 30 };
+
+// Points: harder questions and typed answers are worth more; speed and streaks add bonuses.
+function scoreAnswer({ correct, d, typed, secondsLeft, limit, streak }) {
+  if (!correct) return 0;
+  const base = [70, 100, 160, 240, 340][d] ?? 160;
+  const modeMult = typed ? 1.5 : 1;
+  const speed = 1 + 0.5 * Math.max(0, secondsLeft) / limit;
+  const streakMult = 1 + Math.min(streak, 5) * 0.1;
+  return Math.round(base * modeMult * speed * streakMult);
+}
+
+function rankTitle(points) {
+  const tiers = [
+    [0, 'Novice'], [2000, 'Apprentice'], [6000, 'Scholar'], [15000, 'Savant'], [35000, 'Polymath'], [80000, 'Oracle'],
+  ];
+  let t = tiers[0];
+  for (const tier of tiers) if (points >= tier[0]) t = tier;
+  const i = tiers.indexOf(t);
+  const next = tiers[i + 1];
+  return { title: t[1], floor: t[0], next: next ? next[0] : null, nextTitle: next ? next[1] : null };
+}
+
+// Name-them-all: returns index of the matched, not-yet-found item or -1.
+function matchListItem(input, items, found) {
+  for (let i = 0; i < items.length; i++) {
+    if (found.has(i)) continue;
+    const { a, alt } = items[i];
+    const g = normalize(input), targets = [a, ...alt].map(normalize);
+    if (targets.includes(g)) return i;
+  }
+  // Fuzzy only on longer guesses, to avoid premature matches while typing.
+  if (normalize(input).length < 5) return -1;
+  for (let i = 0; i < items.length; i++) {
+    if (found.has(i)) continue;
+    if (matches(input, items[i].a, items[i].alt)) return i;
+  }
+  return -1;
+}
+
+// Name-them-all v2: returns every unfound slot index the guess fills (several slots can share one answer in grids).
+// For 'sequence' lists only the next slot (lowest unfound index) can be filled.
+function findListMatches(input, items, found, mode = 'type') {
+  const g = normalize(input);
+  if (!g) return [];
+  const open = [];
+  for (let i = 0; i < items.length; i++) if (!found.has(i)) open.push(i);
+  const pool = mode === 'sequence' ? open.slice(0, 1) : open;
+  const targetsOf = (i) => [items[i].a, ...(items[i].alt || [])].map(normalize);
+  let hit = pool.find((i) => targetsOf(i).includes(g));
+  if (hit === undefined && g.length >= 5) hit = pool.find((i) => matches(input, items[i].a, items[i].alt || []));
+  if (hit === undefined) return [];
+  if (mode !== 'grid') return [hit];
+  const key = normalize(items[hit].a);
+  return open.filter((i) => normalize(items[i].a) === key);
+}
+
+function listScore(foundCount, total, d) {
+  return Math.round(foundCount * [0, 60, 90, 130][d] * (foundCount === total ? 1.5 : 1));
+}
+
+</script>
+<script>
+(() => {
+const $app = document.getElementById('app'), $tabs = document.getElementById('tabs'), $sheet = document.getElementById('sheet-root');
+const esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const CATEGORIES = [
+  { id: 'sci', name: 'Science', color: 'var(--c-sci)' }, { id: 'nat', name: 'Nature & Animals', color: 'var(--c-nat)' },
+  { id: 'his', name: 'History', color: 'var(--c-his)' }, { id: 'geo', name: 'Geography', color: 'var(--c-geo)' },
+  { id: 'pol', name: 'Politics', color: 'var(--c-pol)' }, { id: 'cul', name: 'Culture', color: 'var(--c-cul)' },
+  { id: 'art', name: 'Art & Literature', color: 'var(--c-art)' }, { id: 'food', name: 'Food & Drink', color: 'var(--c-food)' },
+  { id: 'spo', name: 'Sport', color: 'var(--c-spo)' }, { id: 'tec', name: 'Tech & Games', color: 'var(--c-tec)' },
+  { id: 'fil', name: 'Film & TV', color: 'var(--c-fil)' }, { id: 'mus', name: 'Music', color: 'var(--c-mus)' },
+  { id: 'lng', name: 'Language & words', color: 'var(--c-lng)' }, { id: 'biz', name: 'Brands, Logos & Slogans', color: 'var(--c-biz)' },
+  { id: 'fin', name: 'Finance & Economics', color: 'var(--c-fin)' }, { id: 'law', name: 'Law & Justice', color: 'var(--c-law)' }, { id: 'mat', name: 'Quick maths', color: 'var(--c-mat)' },
+];
+const CAT = Object.fromEntries([...CATEGORIES, { id: 'news', name: 'News', color: 'var(--accent)' }].map((c) => [c.id, c]));
+const diffName = (d) => DIFFS.find((x) => x.id === d)?.name || '';
+const DIFFS = [{ id: 0, name: 'Easy', blurb: 'Mainstream favourites' }, { id: 1, name: 'Tricky', blurb: 'Solid general knowledge' }, { id: 2, name: 'Tough', blurb: 'Pub-quiz champion' }, { id: 3, name: 'Expert', blurb: 'Obscure and unforgiving' }, { id: 4, name: 'Obsessive', blurb: 'Deep cuts only' }];
+const SOURCES = {
+  polymath: 'Written for Polymath', countries: 'mledoze/countries (ODbL)', otqa: 'OpenTriviaQA (CC BY-SA 4.0)',
+  movies: 'Wikipedia movie data by Peter Rust (Wikipedia, CC BY-SA)', anime: 'manami anime-offline-database (ODbL)',
+  billboard: 'Billboard Hot 100 chart data via UT Data', worldcup: 'Fjelstul World Cup Database (CC BY-SA 4.0)',
+  olympics: 'Olympic history data by rgriff23 (CC0)', f1db: 'F1DB (CC BY 4.0)', ptable: 'Periodic-Table-JSON (CC BY-SA 3.0)',
+};
+
+// ── Data: packs are fetched on demand and cached for the session ──
+const DATA = { cats: {}, index: null, daily: null, world: null, flags: null };
+const fetchJSON = (p) => fetch(p).then((r) => { if (!r.ok) throw new Error(`Couldn’t load ${p} (${r.status})`); return r.json(); });
+async function loadIndex() { return DATA.index ||= await fetchJSON('data/index.json'); }
+async function loadCat(c) {
+  if (c === 'mat') return Array.from({ length: 400 }, (_, i) => mathQuestion(i % 4));
+  if (DATA.cats[c]) return DATA.cats[c];
+  const p = await fetchJSON(`data/${c}.json`);
+  return DATA.cats[c] = p.q.map(([id, si, d, q, a, w, alt, f, mc, src, k, m, x, xl]) => ({ id, c, s: p.sub[si], d, q, a, w, alt: alt || [], f: f || '', mc: !!mc, src: p.src[src], k, m: m || undefined, h: k === 'whoami' ? x : undefined, o: k === 'order' ? x : undefined, ol: k === 'order' && xl ? xl : undefined }));
+}
+async function loadDaily() {
+  return DATA.daily ||= (await fetchJSON('data/daily.json')).map(([c, id, si, d, q, a, w, alt, f, mc]) => ({ id, c, s: '', d, q, a, w, alt: alt || [], f: f || '', mc: !!mc }));
+}
+const SHORT_ALT = { GBR: ['UK', 'Britain'], USA: ['USA', 'US', 'America', 'United States of America'], ARE: ['UAE'], COD: ['DRC', 'DR Congo', 'Congo Kinshasa'], COG: ['Congo Brazzaville'], CAF: ['CAR'], CZE: ['Czech Republic'], MMR: ['Burma'], CIV: ["Cote d'Ivoire", 'Côte d’Ivoire'], SWZ: ['Swaziland'], MKD: ['Macedonia'], TLS: ['East Timor'], CPV: ['Cabo Verde'], TUR: ['Turkiye'], KOR: ['South Korea'], PRK: ['North Korea'] };
+async function loadWorld() {
+  if (DATA.world) return DATA.world;
+  const w = await fetchJSON('data/world.json');
+  const feats = {};
+  for (const [iso, rings] of Object.entries(w.shapes)) {
+    const polys = rings.map((flat) => { const r = []; for (let i = 0; i < flat.length; i += 2) r.push([flat[i], flat[i + 1]]); return [r]; });
+    // d3 wants clockwise outer rings; flip any ring that would cover the rest of the globe
+    for (const p of polys) if (d3.geoArea({ type: 'Polygon', coordinates: p }) > 2 * Math.PI) p[0].reverse();
+    feats[iso] = { type: 'Feature', id: iso, geometry: { type: 'MultiPolygon', coordinates: polys } };
+  }
+  for (const [iso, m] of Object.entries(w.countries)) m.alt = [...(m.alt || []), ...(SHORT_ALT[iso] || [])];
+  return DATA.world = { meta: w.countries, feats };
+}
+async function loadMix() {
+  return DATA.mix ||= (await fetchJSON('data/mix.json')).map(([c, id, si, d, q, a, w, alt, f, mc]) => ({ id, c, s: '', d, q, a, w, alt: alt || [], f: f || '', mc: !!mc }));
+}
+// The weekly Friday 50: try the published copy online (new edition each Friday), fall back to the one bundled with the app.
+const FRIDAY_URL = window.POLYMATH_FRIDAY_URL || '';
+// The Friday 50 shown straight away is the newest one on the phone; a newer edition online is fetched
+// in the background and swapped in when it arrives (so the home screen never waits for the network).
+let fridayRefresh = null;
+const newerFriday = (a, b) => (a && (!b || String(a.edition) > String(b.edition)) ? a : b);
+async function refreshFriday() {
+  if (!FRIDAY_URL) return null;
+  try {
+    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 6000);
+    const r = await fetch(FRIDAY_URL + '?t=' + Date.now(), { signal: ctl.signal, cache: 'no-store' }); clearTimeout(t);
+    if (!r.ok) return null;
+    const d = await r.json();
+    if (!d?.questions?.length) return null;
+    try { localStorage.setItem('polymath.friday', JSON.stringify(d)); } catch {}
+    if (DATA.friday && newerFriday(d, DATA.friday) === d && d.edition !== DATA.friday.edition) { DATA.friday = d; if (view === 'home') home(); }
+    return d;
+  } catch { return null; }
+}
+async function loadFriday() {
+  if (DATA.friday) return DATA.friday;
+  let best = null;
+  try { best = await fetchJSON('data/friday.json'); } catch {}
+  try { best = newerFriday(JSON.parse(localStorage.getItem('polymath.friday') || 'null'), best); } catch {}
+  fridayRefresh ||= refreshFriday();
+  if (!best) best = await fridayRefresh;
+  if (!best) throw new Error('Couldn’t load the Friday 50');
+  return DATA.friday = newerFriday(DATA.friday, best);
+}
+
+// ── Quick maths: generated fresh every time ──
+const ri = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const pickOne = (arr) => arr[(Math.random() * arr.length) | 0];
+function nearby(ans, isInt = true) {
+  const out = new Set();
+  const opts = isInt ? [ans + 1, ans - 1, ans + 10, ans - 10, ans + 2, ans * 10, Math.round(ans / 10), ans + 100, ans - 2] : [ans + 0.5, ans - 0.5, ans * 2, ans / 2, ans + 1, ans - 1];
+  for (const o of shuffle(opts)) { const v = Math.round(o * 100) / 100; if (v !== ans && v >= 0 && !out.has(v)) out.add(v); if (out.size === 3) break; }
+  return [...out].map(String);
+}
+let mathN = 0;
+function mathQuestion(d) {
+  const gens = {
+    0: [
+      () => { const a = ri(6, 30), b = ri(5, 20); return [`${a} + ${b}`, a + b]; },
+      () => { const a = ri(20, 60), b = ri(3, a - 5); return [`${a} − ${b}`, a - b]; },
+      () => { const a = ri(2, 10), b = ri(2, 10); return [`${a} × ${b}`, a * b]; },
+      () => { const n = pickOne([10, 20, 40, 60, 80, 100, 200]); return [`Half of ${n}`, n / 2]; },
+      () => { const b = ri(2, 10), q = ri(2, 10); return [`${b * q} ÷ ${b}`, q]; },
+    ],
+    1: [
+      () => { const a = ri(12, 89), b = ri(12, 89); return [`${a} + ${b}`, a + b]; },
+      () => { const a = ri(40, 99), b = ri(11, a - 1); return [`${a} − ${b}`, a - b]; },
+      () => { const a = ri(3, 9), b = ri(12, 25); return [`${a} × ${b}`, a * b]; },
+      () => { const p = pickOne([10, 25, 50]), n = pickOne([40, 60, 80, 120, 200, 360, 480]); return [`${p}% of ${n}`, n * p / 100]; },
+      () => { const b = ri(3, 12), q = ri(4, 12); return [`${b * q} ÷ ${b}`, q]; },
+    ],
+    2: [
+      () => { const a = ri(13, 49), b = ri(11, 19); return [`${a} × ${b}`, a * b]; },
+      () => { const p = pickOne([5, 15, 20, 30, 75]), n = pickOne([60, 80, 120, 140, 240, 360, 420]); return [`${p}% of ${n}`, n * p / 100]; },
+      () => { const n = ri(13, 25); return [`${n}²`, n * n]; },
+      () => { const b = ri(6, 15), q = ri(12, 30); return [`${b * q} ÷ ${b}`, q]; },
+      () => { const h = ri(2, 5), m = ri(5, 55); return [`How many minutes are in ${h} hours ${m} minutes?`, h * 60 + m, true]; },
+      () => { const a = ri(120, 480), b = ri(120, 480); return [`${a} + ${b}`, a + b]; },
+      () => { const n = pickOne([2, 4, 5, 8, 20]), k = ri(1, n - 1); return [`Write ${k}/${n} as a decimal`, Math.round((k / n) * 1000) / 1000, true]; },
+    ],
+    3: [
+      () => { const n = ri(26, 99); return [`${n}²`, n * n]; },
+      () => { const a = ri(102, 999), b = ri(3, 9); return [`${a} × ${b}`, a * b]; },
+      () => { const p = pickOne([12.5, 17.5, 35, 45, 65]), n = pickOne([80, 160, 240, 320, 440]); return [`${p}% of ${n}`, n * p / 100]; },
+      () => { const n = ri(11, 99); return [`√${n * n}`, n]; },
+      () => { const n = ri(4, 12); return [`${n}³`, n ** 3]; },
+      () => { const a = ri(2, 9), b = ri(2, 9), c = ri(2, 9); return [`${a} + ${b} × ${c}`, a + b * c]; },
+      () => { const n = pickOne([200, 400, 500, 800]); return [`${n} increased by 10%, then decreased by 10%`, Math.round(n * 1.1 * 0.9 * 100) / 100, true]; },
+      () => { const a = ri(21, 79), b = ri(21, 79); return [`${a} × ${b}`, a * b]; },
+    ],
+  };
+  const [expr, ans, sentence] = pickOne(gens[d])();
+  const isInt = Number.isInteger(ans);
+  return { id: `mat-${++mathN}`, c: 'mat', s: 'Mental maths', d, q: sentence ? `${expr}?` : `What is ${expr}?`, a: String(ans), w: nearby(ans, isInt), alt: [], f: '', mc: false };
+}
+async function loadImageSet(set) { DATA.img ||= {}; return DATA.img[set] ||= await fetchJSON(`data/img-${set}.json`); }
+// Load whatever pictures or maps a round needs; drop questions whose media can't be loaded.
+async function ensureMedia(qs) {
+  const need = new Set(qs.map((q) => q.k === 'image' ? 'img:' + q.m.split(':')[0] : q.k === 'portrait' ? 'portraits' : q.k === 'flag' ? 'flags' : ['click', 'locate', 'outline'].includes(q.k) ? 'world' : null).filter(Boolean));
+  const ok = new Set();
+  await Promise.all([...need].map(async (n) => {
+    try {
+      if (n === 'portraits') await loadPortraits(); else if (n === 'flags') await loadFlags(); else if (n === 'world') await loadWorld(); else await loadImageSet(n.slice(4));
+      ok.add(n);
+    } catch {}
+  }));
+  return qs.filter((q) => {
+    if (q.k === 'image') { const [set, id] = q.m.split(':'); return ok.has('img:' + set) && DATA.img[set][id]; }
+    if (q.k === 'portrait') return ok.has('portraits') && DATA.portraits[q.m];
+    if (q.k === 'flag') return ok.has('flags') && DATA.flags[q.m];
+    if (['click', 'locate', 'outline'].includes(q.k)) return ok.has('world');
+    return true;
+  });
+}
+async function loadFlags() { return DATA.flags ||= await fetchJSON('data/flags.json'); }
+async function loadPortraits() { return DATA.portraits ||= await fetchJSON('data/portraits.json'); }
+async function loadFaces() { return DATA.faces ||= (await fetchJSON('data/faces.json')).map(([c, id, si, d, q, a, w, alt, f, mc, src, k, m, x, xl]) => ({ id, c, s: '', d, q, a, w, alt: alt || [], f: f || '', mc: !!mc, k, m: m || undefined, h: k === 'whoami' ? x : undefined, o: k === 'order' ? x : undefined, ol: k === 'order' && xl ? xl : undefined })); }
+
+// ── Storage ──
+const KEY = 'polymath.v1';
+const blank = () => ({ name: '', points: 0, games: 0, answered: {}, correct: {}, bestStreak: 0, listBest: {}, recent: [], daily: {}, mapBest: {},
+  prefs: { cats: ['sci', 'his', 'geo', 'pol', 'cul'], difficulty: 0, mode: 'mc', count: 10, maps: true }, friday: {},
+  mapPrefs: { type: 'mix', region: 'World', difficulty: 1, count: 10 } });
+let S;
+try { const saved = JSON.parse(localStorage.getItem(KEY) || 'null') || {}; S = { ...blank(), ...saved, prefs: { ...blank().prefs, ...(saved.prefs || {}) }, mapPrefs: { ...blank().mapPrefs, ...(saved.mapPrefs || {}) } }; } catch { S = blank(); }
+{ const ok = new Set(['sci','nat','his','geo','pol','cul','art','food','spo','tec','fil','mus','lng','biz','fin','law','mat']);
+  S.prefs.cats = (S.prefs.cats || []).filter((c) => ok.has(c)); if (!S.prefs.cats.length) S.prefs.cats = ['sci', 'his', 'geo', 'pol', 'cul']; }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
+
+const I = {
+  play: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l5.5-3.5z" fill="currentColor"/></svg>',
+  list: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.2" fill="currentColor"/><circle cx="4.5" cy="12" r="1.2" fill="currentColor"/><circle cx="4.5" cy="18" r="1.2" fill="currentColor"/></svg>',
+  friends: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><path d="M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.8c1.8.7 3 2.5 3.5 5.2"/></svg>',
+  more: '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>',
+  me: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 20.5c1-4 4.2-6 8-6s7 2 8 6"/></svg>',
+  close: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+};
+
+// ── Split-flap ──
+const GLYPHS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+function flapHTML(text) {
+  const t = String(text).length > 40 ? String(text).slice(0, 40) + '…' : String(text);
+  return `<div class="flapline" aria-label="${esc(text)}">` + t.toUpperCase().split(' ').map((w) => `<span class="flapword" aria-hidden="true">${[...w].map((ch) => `<span class="flap" data-ch="${esc(ch)}">${esc(ch)}</span>`).join('')}</span>`).join('') + '</div>';
+}
+function settleFlaps(root) { root?.querySelectorAll('.flap').forEach((f) => f.classList.add('settled')); }
+function runFlaps(root) {
+  const flaps = [...root.querySelectorAll('.flap')];
+  if (reduceMotion) { flaps.forEach((f) => f.classList.add('settled')); return; }
+  flaps.forEach((f, i) => {
+    const target = f.dataset.ch; let n = 6 + i * 2;
+    const tick = () => { if (n-- <= 0 || !f.isConnected) { f.textContent = target; f.classList.add('settled'); return; } f.textContent = GLYPHS[(Math.random() * GLYPHS.length) | 0]; setTimeout(tick, 34); };
+    tick();
+  });
+}
+
+// ── Map question generation (built from the world data, not stored in packs) ──
+const FAMOUS = new Set('USA CAN MEX BRA ARG CHL PER COL VEN CUB JAM GBR IRL FRA DEU ESP PRT ITA NLD BEL CHE AUT SWE NOR DNK FIN ISL POL CZE HUN GRC TUR RUS UKR EGY MAR ZAF NGA KEN ETH GHA DZA SAU IRN IRQ ISR ARE PAK IND CHN JPN KOR PRK VNM THA IDN MYS SGP PHL AUS NZL AFG BGD NPL MNG KAZ HRV SRB ROU BGR LKA TZA'.split(' '));
+const REGIONS = ['World', 'Africa', 'Americas', 'Asia', 'Europe', 'Oceania'];
+const MAP_TYPES = [
+  { id: 'click', name: 'Find it', blurb: 'Tap the country on the map' },
+  { id: 'locate', name: 'Name it', blurb: 'Name the highlighted country' },
+  { id: 'outline', name: 'Outlines', blurb: 'Know it by its shape' },
+  { id: 'flag', name: 'Flags', blurb: 'Name the country from its flag' },
+];
+const mapDiff = (iso, m) => FAMOUS.has(iso) ? 1 : (m.area < 2000 || ['Polynesia', 'Micronesia'].includes(m.sub)) ? 3 : 2;
+function geoDist(a, b) { const [la1, lo1] = a.ll, [la2, lo2] = b.ll; const dlo = Math.min(Math.abs(lo1 - lo2), 360 - Math.abs(lo1 - lo2)); return Math.hypot(la1 - la2, dlo * Math.cos(((la1 + la2) / 2) * Math.PI / 180)); }
+function mapQuestion(type, iso, W) {
+  const m = W.meta[iso];
+  const near = Object.keys(W.meta).filter((k) => k !== iso && W.meta[k].ind).sort((a, b) => geoDist(m, W.meta[a]) - geoDist(m, W.meta[b])).slice(0, 8);
+  const wrong = shuffle(near).slice(0, 3).map((k) => W.meta[k].n);
+  const prompts = { click: `Find ${m.n} on the map.`, locate: 'Which country is highlighted?', outline: 'Which country has this outline?', flag: 'Which country’s flag is this?' };
+  const subs = { click: 'Find it', locate: 'Name it', outline: 'Outlines', flag: 'Flags' };
+  return { id: `map-${type}-${iso}`, c: 'geo', s: subs[type], d: mapDiff(iso, m), q: prompts[type], a: m.n, w: wrong, alt: m.alt || [], mc: false, k: type, m: iso,
+    f: m.cap?.[0] ? `Capital: ${m.cap[0]}. Region: ${m.sub || m.reg}.` : (m.sub || m.reg) };
+}
+function mapPool(W, { type, region, difficulty }) {
+  return Object.keys(W.meta).filter((iso) => {
+    const m = W.meta[iso];
+    if (!m.ind) return false;
+    if (region !== 'World' && m.reg !== region) return false;
+    if (type !== 'flag' && !W.feats[iso] && type !== 'click') return false;
+    if (type === 'outline' && m.area < 1500) return false;
+    return mapDiff(iso, m) <= difficulty;
+  });
+}
+
+// ── Rendering helpers for maps ──
+const cleanup = [];
+function worldMap(el, W, { focus, highlight, onPick, fitIsos, dotIsos } = {}) {
+  const width = el.clientWidth || 360, height = Math.round(width * 10 / 16);
+  const proj = d3.geoNaturalEarth1();
+  const all = { type: 'FeatureCollection', features: Object.values(W.feats) };
+  let fitTo = all;
+  if (focus) {
+    const f = mainland(W, focus);
+    const [[x0, y0], [x1, y1]] = f ? d3.geoBounds(f) : [[W.meta[focus].ll[1] - 1, W.meta[focus].ll[0] - 1], [W.meta[focus].ll[1] + 1, W.meta[focus].ll[0] + 1]];
+    const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+    const spanX = Math.max(36, (x1 - x0) * 2.2), spanY = Math.max(22, (y1 - y0) * 2.2);
+    fitTo = { type: 'Feature', geometry: { type: 'Polygon', coordinates: [[[cx - spanX / 2, cy - spanY / 2], [cx - spanX / 2, cy + spanY / 2], [cx + spanX / 2, cy + spanY / 2], [cx + spanX / 2, cy - spanY / 2], [cx - spanX / 2, cy - spanY / 2]]] } };
+    if (x1 - x0 > 180) fitTo = all; // shapes spanning the antimeridian (e.g. Russia, Fiji)
+  }
+  if (fitIsos?.length) {
+    // centre the projection on the group (circular mean of longitudes) so Pacific groups don't split
+    const lls = fitIsos.map((i) => W.meta[i]?.ll).filter(Boolean);
+    const sx = lls.reduce((a, [, lo]) => a + Math.sin(lo * Math.PI / 180), 0), cx = lls.reduce((a, [, lo]) => a + Math.cos(lo * Math.PI / 180), 0);
+    proj.rotate([-Math.atan2(sx, cx) * 180 / Math.PI, 0]);
+    // (lls includes giant countries; the frame below leaves them out)
+    const pt = (i) => W.meta[i] && { type: 'Feature', geometry: { type: 'Point', coordinates: [W.meta[i].ll[1], W.meta[i].ll[0]] } };
+    // giant countries (Russia, Canada…) would drag the frame across a continent: frame by their label point instead
+    const wide = (f) => { const [[x0], [x1]] = d3.geoBounds(f); return (x1 - x0 + 360) % 360 > 45; };
+    const feats = fitIsos.map((i) => { const f = mainland(W, i); return f && fitIsos.length >= 5 && wide(f) ? null : f || pt(i); }).filter(Boolean);
+    fitTo = { type: 'FeatureCollection', features: feats };
+    if (fitIsos.length > 120) fitTo = all;
+  }
+  proj.fitExtent([[10, 10], [width - 10, height - 10]], fitTo);
+  const path = d3.geoPath(proj);
+  const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${width} ${height}`).attr('role', 'img').attr('aria-label', 'World map');
+  const g = svg.append('g');
+  g.selectAll('path').data(Object.values(W.feats)).join('path').attr('class', (d) => `land${onPick ? ' hit' : ''}${d.id === highlight ? ' target' : ''}`).attr('d', path).attr('data-iso', (d) => d.id);
+  // small countries get a ring so they can be seen and tapped
+  const dotSet = new Set(dotIsos || []);
+  const tiny = Object.entries(W.meta).filter(([iso, m]) => (m.ind || dotSet.has(iso)) && (m.area < 2500 || !W.feats[iso]) && (onPick || iso === highlight || dotSet.has(iso)));
+  g.selectAll('circle').data(tiny).join('circle').attr('class', ([iso]) => `tiny${iso === highlight ? ' target' : ''}`).attr('data-iso', ([iso]) => iso)
+    .attr('r', 4).attr('transform', ([, m]) => { const p = proj([m.ll[1], m.ll[0]]); return p ? `translate(${p})` : 'translate(-99,-99)'; });
+  const zoom = d3.zoom().scaleExtent([1, 24]).translateExtent([[-width * .2, -height * .2], [width * 1.2, height * 1.2]]).on('zoom', (e) => {
+    g.attr('transform', e.transform); g.selectAll('circle').attr('r', 4 / Math.sqrt(e.transform.k));
+  });
+  svg.call(zoom).on('dblclick.zoom', null);
+  if (onPick) g.on('click', (e) => { const iso = e.target.getAttribute('data-iso'); if (iso) onPick(iso); });
+  const tools = document.createElement('div');
+  tools.className = 'map-tools';
+  tools.innerHTML = '<button type="button" aria-label="Zoom in">+</button><button type="button" aria-label="Zoom out">−</button>';
+  tools.children[0].onclick = () => svg.transition().duration(250).call(zoom.scaleBy, 1.8);
+  tools.children[1].onclick = () => svg.transition().duration(250).call(zoom.scaleBy, 1 / 1.8);
+  el.appendChild(tools);
+  const zoomTo = (iso) => {
+    const f = mainland(W, iso); let x, y, k;
+    if (f && d3.geoBounds(f)[1][0] - d3.geoBounds(f)[0][0] < 180) { const [[a, b], [c, d]] = path.bounds(f); k = Math.min(10, 0.35 / Math.max((c - a) / width, (d - b) / height)); x = (a + c) / 2; y = (b + d) / 2; }
+    else { const p = proj([W.meta[iso].ll[1], W.meta[iso].ll[0]]); if (!p) return; [x, y] = p; k = 6; }
+    k = Math.max(1, k);
+    svg.transition().duration(reduceMotion ? 0 : 650).call(zoom.transform, d3.zoomIdentity.translate(width / 2, height / 2).scale(k).translate(-x, -y));
+  };
+  const mark = (iso, cls) => g.selectAll(`[data-iso="${iso}"]`).classed(cls, true);
+  return { zoomTo, mark, svg };
+}
+// The main landmass cluster, so far-flung territories (French Guiana, Hawaii…) don't distort framing.
+function mainland(W, iso) {
+  const f = W.feats[iso]; if (!f) return null;
+  const polys = f.geometry.coordinates.map((p) => ({ p, a: d3.geoArea({ type: 'Polygon', coordinates: p }), c: d3.geoCentroid({ type: 'Polygon', coordinates: p }) }));
+  const main = polys.reduce((x, y) => (y.a > x.a ? y : x));
+  const keep = polys.filter((x) => d3.geoDistance(x.c, main.c) < 0.45).map((x) => x.p);
+  return { type: 'Feature', geometry: { type: 'MultiPolygon', coordinates: keep }, _main: main };
+}
+function outlineSVG(W, iso) {
+  const feat = mainland(W, iso), main = feat._main;
+  const proj = d3.geoMercator().fitExtent([[16, 16], [384, 284]], feat);
+  if (Math.abs(main.c[1]) > 60) proj.rotate([-main.c[0], 0]).fitExtent([[16, 16], [384, 284]], feat);
+  return `<svg viewBox="0 0 400 300" role="img" aria-label="Country outline"><path d="${d3.geoPath(proj)(feat)}"/></svg>`;
+}
+
+// ── Router ──
+let view = S.name ? 'home' : 'welcome';
+let game = null, list = null, raf = 0, listTimer = 0;
+function go(v) { if (v === 'friends') { fState.loaded = false; fState.msg = fState.err = ''; } view = v; cancelAnimationFrame(raf); clearInterval(listTimer); render(); window.scrollTo(0, 0); }
+function renderTabs() {
+  const show = ['home', 'lists', 'friends', 'profile'].includes(view);
+  $tabs.hidden = !show; $app.classList.toggle('no-tabs', !show);
+  if (!show) return;
+  const t = (id, label, icon) => `<button class="tab" data-go="${id}" ${view === id ? 'aria-current="page"' : ''}>${icon}<span>${label}</span></button>`;
+  $tabs.innerHTML = `<div class="tabs-inner">${t('home', 'Play', I.play)}${t('lists', 'Lists', I.list)}${t('friends', 'Friends', I.friends)}${t('profile', 'Profile', I.me)}</div>`;
+}
+function render() { renderTabs(); ({ welcome, home, lists, friends, profile, game: gameView, results, listPlay, loading: () => {} })[view](); }
+function showLoading(msg) { view = 'loading'; renderTabs(); $app.innerHTML = `<div class="loading"><div class="flapline">${flapHTML('Loading')}</div><span>${esc(msg)}</span></div>`; runFlaps($app); }
+function showError(e) { $app.innerHTML = `<div class="loading"><h2>That didn’t load</h2><p>${esc(e.message)}. Check your connection and try again.</p><button class="btn btn-primary" data-go="home">Back to home</button></div>`; }
+
+let launchHidden = false;
+function appReady() {
+  if (launchHidden) return; launchHidden = true;
+  // The launch screen also hides itself after 1.2 s (capacitor.config.json), so this is only a speed-up.
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    const C = window.Capacitor; if (!C) return;
+    const opts = { fadeOutDuration: 200 };
+    try {
+      if (C.Plugins?.SplashScreen?.hide) return void C.Plugins.SplashScreen.hide(opts).catch?.(() => {});
+      if (C.nativePromise) return void C.nativePromise('SplashScreen', 'hide', opts).catch(() => {});
+    } catch {}
+  }));
+}
+setTimeout(appReady, 1000); // in case the first screen took a different path
+function welcome() {
+  $app.innerHTML = `<div class="welcome">${flapHTML('Polymath')}
+    <div class="stack"><h1>Hard trivia across the whole map of knowledge.</h1><p class="muted">General knowledge across science, nature, history, geography, politics, culture, art and literature, food and drink, sport, tech, film, music, language, brands, logos and slogans, finance and economics, and law. Plus map games, famous faces, quick maths and a weekly news quiz.</p></div>
+    <form id="name-form" class="stack"><label class="field-label" for="name-input">What should we call you?</label>
+    <input class="answer-input" id="name-input" maxlength="20" autocomplete="nickname" placeholder="Your name" required>
+    <button class="btn btn-primary btn-block" type="submit">Start playing</button></form></div>`;
+  settleFlaps($app);
+  document.getElementById('name-form').onsubmit = (e) => { e.preventDefault(); const v = document.getElementById('name-input').value.trim(); if (v) { S.name = v; save(); go('home'); } };
+  appReady();
+}
+
+const todayKey = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+function seeded(seedStr) { let h = 2166136261; for (const ch of seedStr) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return () => { h += 0x6D2B79F5; let t = h; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+async function dailyRound() {
+  const pool = await loadDaily(); const rnd = seeded(todayKey());
+  const NICHE = ['mat', 'law', 'biz', 'fin']; // niche categories stay out of the Daily ten
+  const cats = CATEGORIES.map((c) => c.id).filter((c) => !NICHE.includes(c));
+  for (let i = cats.length - 1; i > 0; i--) { const j = (rnd() * (i + 1)) | 0; [cats[i], cats[j]] = [cats[j], cats[i]]; }
+  const plan = cats.slice(0, 10).map((c, i) => [c, i < 5 ? 0 : i < 8 ? 1 : 2]);
+  const chosen = [];
+  for (const [c, d] of plan) {
+    let cand = pool.filter((q) => q.c === c && q.d === d && !chosen.includes(q));
+    if (!cand.length) cand = pool.filter((q) => q.c === c && !chosen.includes(q));
+    if (!cand.length) cand = pool.filter((q) => !NICHE.includes(q.c) && !chosen.includes(q));
+    chosen.push(cand[(rnd() * cand.length) | 0]);
+  }
+  return chosen.map((q) => { const o = [q.a, ...q.w]; for (let i = o.length - 1; i > 0; i--) { const j = (rnd() * (i + 1)) | 0; [o[i], o[j]] = [o[j], o[i]]; } return { ...q, typed: false, options: o }; });
+}
+
+const greeting = () => { const h = new Date().getHours(); return h < 5 ? 'Late one' : h < 12 ? 'Morning' : h < 18 ? 'Afternoon' : 'Evening'; };
+const MODE_ICONS = {
+  click: '<svg class="icon" viewBox="0 0 120 64" aria-hidden="true"><rect width="120" height="64" rx="8" fill="var(--ocean)"/><path d="M14 22c10-8 22-6 30 0s6 18-6 22-24-4-24-22zM58 16c14-6 34-4 44 6s2 26-12 28-26-6-30-14 0-16-2-20z" fill="var(--land)"/><circle cx="82" cy="32" r="6" fill="var(--accent)"/><path d="M88 38l8 12" stroke="var(--ink)" stroke-width="3" stroke-linecap="round"/></svg>',
+  locate: '<svg class="icon" viewBox="0 0 120 64" aria-hidden="true"><rect width="120" height="64" rx="8" fill="var(--ocean)"/><path d="M10 20h30l6 10-8 14H16zM46 14h28l8 14-10 22H50l-6-14z" fill="var(--land)"/><path d="M84 18h22l6 18-14 14-14-10z" fill="var(--accent)"/></svg>',
+  outline: '<svg class="icon" viewBox="0 0 120 64" aria-hidden="true"><rect width="120" height="64" rx="8" fill="var(--ocean)"/><path d="M46 10l14 4 10-2 6 10-4 8 8 10-6 10-12 4-8-6-10 2-6-12 4-10-6-8z" fill="var(--accent)"/></svg>',
+  flag: '<svg class="icon" viewBox="0 0 120 64" aria-hidden="true"><rect width="120" height="64" rx="8" fill="var(--ocean)"/><rect x="34" y="12" width="52" height="40" rx="3" fill="var(--ink)"/><rect x="34" y="12" width="17" height="40" fill="var(--pol, #6FA3E4)" style="fill:#4F7FD0"/><rect x="69" y="12" width="17" height="40" fill="var(--bad)"/></svg>',
+};
+async function home() {
+  const r = rankTitle(S.points);
+  const pct = r.next ? Math.round(((S.points - r.floor) / (r.next - r.floor)) * 100) : 100;
+  const daily = S.daily[todayKey()];
+  let idx = null, fri = null;
+  await Promise.all([loadIndex().then((x) => (idx = x)).catch(() => {}), loadFriday().then((x) => (fri = x)).catch(() => {})]);
+  if (view !== 'home') return;
+  const friDone = fri && S.friday[fri.edition];
+  const total = idx ? idx.total + 3 * 194 : null;
+  const card = (action, title, body, cta, extra = '') => `<button class="daily" data-action="${action}" ${extra}><span class="spread" style="align-items:center"><span class="stack" style="gap:2px;min-width:0"><b style="font-family:var(--font-display);font-size:1.15rem">${title}</b><span class="small muted">${body}</span></span>${cta ? `<span class="btn ${cta === 'Play' ? 'btn-primary' : 'btn-ghost'}" style="min-height:44px;padding:0 18px;flex:none">${cta}</span>` : ''}</span></button>`;
+  $app.innerHTML = `<div class="stack-lg">
+    <h1 style="padding-top:8px">${greeting()}, ${esc(S.name)}.</h1>
+    <section class="rank" aria-label="Your rank"><div class="spread"><span class="rank-title">${r.title}</span><span class="num muted">${S.points.toLocaleString()} pts</span></div>
+      <div class="meter" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div>
+      <span class="small muted">${r.next ? `${(r.next - S.points).toLocaleString()} points to ${r.nextTitle}` : 'Top rank reached'}</span></section>
+    <section class="stack" style="gap:12px">
+      <button class="daily gk" data-action="mix">${flapHTML('General knowledge')}<span class="spread" style="align-items:center"><span class="stack" style="gap:2px"><b>Ten questions from every category</b><span class="small muted">${diffName(S.prefs.difficulty)} · ${S.prefs.mode === 'mc' ? 'multiple choice' : S.prefs.mode === 'type' ? 'typed answers' : 'mixed answers'}. Change in Custom game.</span></span><span class="btn btn-primary" style="min-height:44px;padding:0 18px;flex:none">Play</span></span></button>
+      ${card('daily', daily ? `Daily ten: ${daily.score.toLocaleString()} pts` : 'Daily ten', daily ? `${daily.correct}/10 correct. New set tomorrow.` : 'Same ten for everyone today, from easy to tricky.', daily ? '' : 'Play', `${daily ? 'disabled' : ''} style="border-color:var(--line)"`)}
+      ${fri ? card('friday', friDone ? `Friday 50: ${friDone.correct}/50` : 'Friday 50', friDone ? `${friDone.score.toLocaleString()} pts. Next edition Friday morning.` : `Have you been paying attention? News, numbers, words and more from ${esc(fri.week)}.`, friDone ? 'Again' : 'Play', 'style="border-color:var(--line)"') : ''}
+    </section>
+    ${idx?.modes ? `<section class="stack"><div class="section-head"><h2>Special rounds</h2></div>
+      <div class="cat-grid">${Object.entries(SPECIAL).filter(([k]) => idx.modes[k]).map(([k, sp]) => `<button class="cat-tile" data-special="${k}"><b>${sp.name}</b><span class="small muted">${sp.blurb}</span><span class="small muted num">${idx.modes[k].toLocaleString()} rounds</span></button>`).join('')}</div></section>` : ''}
+    <section class="stack"><div class="section-head"><h2>Map games</h2><button class="link small" data-action="map-setup">Options</button></div>
+      <div class="map-modes">${MAP_TYPES.map((t) => `<button class="map-mode" data-map="${t.id}">${MODE_ICONS[t.id]}<span class="stack" style="gap:2px"><b>${t.name}</b><span class="small muted">${t.blurb}</span></span></button>`).join('')}</div></section>
+    <section class="stack" style="gap:12px">
+      ${card('maths', 'Quick maths', 'Ten mental arithmetic questions against the clock. Type the answer.', 'Play', 'style="border-color:var(--line)"')}
+      ${card('together', 'Play together', 'Two to six players on one phone. Pass it around; the app keeps score.', 'Set up', 'style="border-color:var(--line)"')}
+      ${window.Capacitor ? '' : card('live', 'Game night', 'Host on a TV or laptop. Everyone joins on their own phone with a room code.', 'Host', 'style="border-color:var(--line)"')}
+      ${S.misses?.length ? card('misses', 'Revise my misses', `${S.misses.length} question${S.misses.length === 1 ? '' : 's'} you got wrong. Answer one right and it’s cleared.`, 'Play', 'style="border-color:var(--line)"') : ''}
+      <button class="link small" data-action="challenge" style="align-self:flex-start">Have a challenge code?</button>
+    </section>
+    <section class="stack"><div class="section-head"><h2>Study a topic</h2><button class="link small" data-action="custom">Custom game</button></div>
+      <div class="cat-grid">${CATEGORIES.map((c) => { const a = S.answered[c.id] || 0, k = S.correct[c.id] || 0, n = idx?.cats[c.id]?.n;
+        return `<button class="cat-tile" data-topic="${c.id}"><span class="row" style="gap:10px"><span class="dot" style="--c-dot:${c.color}"></span><b>${c.name}</b></span>
+        <span class="small muted">${a ? `${Math.round((k / a) * 100)}% of ${a} correct` : c.id === 'mat' ? 'Endless' : n != null ? `${n.toLocaleString()} questions` : ''}</span></button>`; }).join('')}</div>
+      ${total ? `<p class="bank-note">${total.toLocaleString()} questions in the bank, plus endless maths.</p>` : ''}<p class="bank-note" style="margin-top:-6px">Missing a subject? <a class="suggest-link" href="mailto:polymathtrivia@outlook.com?subject=Category%20suggestion&body=I%27d%20love%20to%20see%20questions%20about%3A%20">Suggest a category</a></p><div style="height:28px"></div></section>
+  </div>`;
+  settleFlaps($app.querySelector('.gk'));
+  appReady();
+}
+
+function openTopic(c) {
+  const cat = CAT[c];
+  const p = { cats: [c], difficulty: S.prefs.difficulty, mode: c === 'mat' ? 'type' : S.prefs.mode, count: 10, maps: c === 'geo', sub: null };
+  loadIndex().catch(() => null).then((idx) => {
+    const subs = Object.entries(idx?.cats[c]?.subs || {}).filter(([s, n]) => n >= 15 && !['General', 'Classic'].includes(s));
+    const draw = () => sheet(`<div class="spread"><h2><span class="dot" style="background:${cat.color};margin-right:10px"></span>${cat.name}</h2><button class="icon-btn" data-close-btn aria-label="Close">${I.close}</button></div>
+      ${subs.length ? `<div class="stack"><span class="field-label">Topic</span><div class="chips"><button class="chip" data-sub="" aria-pressed="${!p.sub}">Everything</button>${subs.map(([s, n]) => `<button class="chip" data-sub="${esc(s)}" aria-pressed="${p.sub === s}">${esc(s)} <span class="muted small">${n.toLocaleString()}</span></button>`).join('')}</div></div>` : ''}
+      ${c === 'geo' ? `<div class="toggle-row"><span><b>Map and flag questions</b><br><span class="small muted">Mix find-it, outline and flag rounds in</span></span><button class="switch" role="switch" data-maps="1" aria-checked="${p.maps}" aria-label="Map and flag questions"></button></div>` : ''}
+      <div class="stack"><span class="field-label">Difficulty</span>${segHTML('diff', DIFFS.map((d) => [d.id, d.name, d.blurb]), p.difficulty)}</div>
+      <div class="stack"><span class="field-label">Answers</span>${segHTML('mode', [['mc', 'Multiple choice', 'Pick from four'], ['mixed', 'Mixed', 'Some typed'], ['type', 'Type it', '1.5× points']], p.mode)}</div>
+      <div class="stack"><span class="field-label">Length</span>${segHTML('count', [[10, '10'], [20, '20'], [50, '50']], p.count)}</div>
+      <button class="btn btn-primary btn-block" data-start="1">Start</button>`, (b) => {
+      if (b.dataset.sub !== undefined) { p.sub = b.dataset.sub || null; if (p.sub) p.maps = false; }
+      if (b.dataset.maps) p.maps = !p.maps;
+      if (b.dataset.diff) p.difficulty = +b.dataset.diff;
+      if (b.dataset.mode) p.mode = b.dataset.mode;
+      if (b.dataset.count) p.count = +b.dataset.count;
+      if (b.dataset.start) { $sheet.innerHTML = ''; return startCustom(p, `${cat.name}${p.sub ? `: ${p.sub}` : ''}`); }
+      draw();
+    });
+    draw();
+  });
+}
+
+// ── Setup sheets ──
+function sheet(html, onClick) {
+  $sheet.innerHTML = `<div class="sheet-backdrop" data-close="1"><div class="sheet" role="dialog" aria-modal="true">${html}</div></div>`;
+  $sheet.onclick = (e) => {
+    if (e.target.dataset.close || e.target.closest('[data-close-btn]')) { $sheet.innerHTML = ''; return; }
+    const b = e.target.closest('button'); if (b) onClick(b);
+  };
+}
+const segHTML = (attr, opts, val, cls = '') => `<div class="seg ${cls}">${opts.map(([v, n, s]) => `<button data-${attr}="${v}" aria-pressed="${String(val) === String(v)}">${n}${s ? `<small>${s}</small>` : ''}</button>`).join('')}</div>`;
+function openSetup(preset) {
+  const p = { ...S.prefs, ...(preset || {}) };
+  const draw = () => sheet(`<div class="spread"><h2>New game</h2><button class="icon-btn" data-close-btn aria-label="Close">${I.close}</button></div>
+    <div class="stack"><div class="spread"><span class="field-label">Categories</span><button class="link small" data-all="1">${p.cats.length === CATEGORIES.length ? 'Clear' : 'All'}</button></div>
+      <div class="chips">${CATEGORIES.map((c) => `<button class="chip" data-cat="${c.id}" aria-pressed="${p.cats.includes(c.id)}"><span class="dot" style="background:${c.color}"></span>${c.name}</button>`).join('')}</div></div>
+    ${p.cats.includes('geo') ? `<div class="toggle-row"><span><b>Map and flag questions</b><br><span class="small muted">Mix find-it, outline and flag rounds into geography</span></span><button class="switch" role="switch" data-maps="1" aria-checked="${p.maps}" aria-label="Map and flag questions"></button></div>` : ''}
+    <div class="stack"><span class="field-label">Difficulty</span>${segHTML('diff', DIFFS.map((d) => [d.id, d.name, d.blurb]), p.difficulty)}</div>
+    <div class="stack"><span class="field-label">Answers</span>${segHTML('mode', [['mc', 'Multiple choice', 'Pick from four'], ['mixed', 'Mixed', 'Some typed'], ['type', 'Type it', '1.5× points']], p.mode)}</div>
+    <div class="stack"><span class="field-label">Length</span>${segHTML('count', [[5, '5'], [10, '10'], [20, '20']], p.count)}</div>
+    <button class="btn btn-primary btn-block" data-start="1" ${p.cats.length ? '' : 'disabled'}>${p.cats.length ? 'Start game' : 'Pick at least one category'}</button>`, (b) => {
+    if (b.dataset.cat) { const c = b.dataset.cat; p.cats = p.cats.includes(c) ? p.cats.filter((x) => x !== c) : [...p.cats, c]; }
+    if (b.dataset.all) p.cats = p.cats.length === CATEGORIES.length ? [] : CATEGORIES.map((c) => c.id);
+    if (b.dataset.maps) p.maps = !p.maps;
+    if (b.dataset.diff) p.difficulty = +b.dataset.diff;
+    if (b.dataset.mode) p.mode = b.dataset.mode;
+    if (b.dataset.count) p.count = +b.dataset.count;
+    if (b.dataset.start) { S.prefs = p; save(); $sheet.innerHTML = ''; return startCustom(p); }
+    draw();
+  });
+  draw();
+}
+function openMapSetup(type) {
+  const p = { ...S.mapPrefs, ...(type ? { type } : {}) };
+  const draw = () => sheet(`<div class="spread"><h2>Map game</h2><button class="icon-btn" data-close-btn aria-label="Close">${I.close}</button></div>
+    <div class="stack"><span class="field-label">Game</span>${segHTML('mtype', [...MAP_TYPES.map((t) => [t.id, t.name]), ['mix', 'Mix']], p.type, 'wrap')}</div>
+    <div class="stack"><span class="field-label">Region</span>${segHTML('region', REGIONS.map((r) => [r, r]), p.region, 'wrap')}</div>
+    <div class="stack"><span class="field-label">Countries</span>${segHTML('mdiff', [[1, 'Well known'], [2, 'Most'], [3, 'All 190+']], p.difficulty)}</div>
+    <div class="stack"><span class="field-label">Length</span>${segHTML('mcount', [[10, '10'], [20, '20'], [50, '50']], p.count)}</div>
+    <button class="btn btn-primary btn-block" data-start="1">Start</button>`, (b) => {
+    if (b.dataset.mtype) p.type = b.dataset.mtype;
+    if (b.dataset.region) p.region = b.dataset.region;
+    if (b.dataset.mdiff) p.difficulty = +b.dataset.mdiff;
+    if (b.dataset.mcount) p.count = +b.dataset.mcount;
+    if (b.dataset.start) { S.mapPrefs = p; save(); $sheet.innerHTML = ''; return startMapGame(p); }
+    draw();
+  });
+  draw();
+}
+
+// ── Building rounds ──
+function prepare(q, mode) {
+  const typeable = q.k !== 'click' && !q.mc && q.a.length <= 32 && q.a.split(/\s+/).length <= 4;
+  const typed = mode === 'type' ? typeable : mode === 'mixed' ? typeable && Math.random() < 0.5 : false;
+  return { ...q, typed, options: typed || q.k === 'click' ? null : shuffle([q.a, ...q.w]) };
+}
+async function startCustom(p, label = 'Custom game') {
+  showLoading('Fetching questions…');
+  try {
+    const packs = await Promise.all(p.cats.map(loadCat));
+    let pool = packs.flat();
+    if (p.sub) pool = pool.filter((q) => q.s === p.sub);
+    if (pool.some((q) => q.k === 'portrait')) { try { await loadPortraits(); } catch { pool = pool.filter((q) => q.k !== 'portrait'); } }
+    if (!DATA.portraits) pool = pool.filter((q) => q.k !== 'portrait');
+    let round = buildRound(pool, { cats: p.cats, difficulty: p.difficulty, count: p.count, mode: p.mode, recent: S.recent });
+    if (p.cats.includes('geo') && p.maps) {
+      const W = await loadWorld(); if (p.mode !== 'type') await loadFlags();
+      const geoSlots = round.map((q, i) => (q.c === 'geo' ? i : -1)).filter((i) => i >= 0);
+      const types = ['click', 'locate', 'outline', 'flag'];
+      geoSlots.forEach((i, n) => {
+        if (n % 2) return; // about half of geography becomes map/flag rounds
+        const t = types[(Math.random() * types.length) | 0];
+        if (t === 'flag' && !DATA.flags) return;
+        const isoPool = mapPool(W, { type: t, region: 'World', difficulty: Math.max(1, p.difficulty) });
+        if (isoPool.length) round[i] = prepare(mapQuestion(t, isoPool[(Math.random() * isoPool.length) | 0], W), p.mode);
+      });
+    }
+    startGame(round, { label, prefs: p });
+  } catch (e) { showError(e); }
+}
+// General knowledge: ten questions, one per category, picked from a seed so a challenge code replays the same set
+async function startMix(seed, diff, their, challenge) {
+  showLoading('Shuffling the deck…');
+  try {
+    const pool = await loadMix();
+    diff = diff ?? S.prefs.difficulty;
+    seed = seed || Math.random().toString(36).slice(2, 8).toUpperCase();
+    const rnd = seeded(`mix-${seed}-${diff}`);
+    const cats = CATEGORIES.map((c) => c.id).filter((c) => !['mat', 'law', 'biz', 'fin'].includes(c) && pool.some((q) => q.c === c));
+    for (let i = cats.length - 1; i > 0; i--) { const j = (rnd() * (i + 1)) | 0; [cats[i], cats[j]] = [cats[j], cats[i]]; }
+    const recent = new Set(); // no per-player filtering, so a challenge replays exactly the same ten
+    const round = cats.slice(0, 10).map((c) => {
+      let cand = pool.filter((q) => q.c === c && q.d === Math.min(diff, 3) && !recent.has(q.id));
+      if (!cand.length) cand = pool.filter((q) => q.c === c);
+      const q = cand[(rnd() * cand.length) | 0];
+      const o = [q.a, ...q.w];
+      for (let i = o.length - 1; i > 0; i--) { const j = (rnd() * (i + 1)) | 0; [o[i], o[j]] = [o[j], o[i]]; }
+      return { ...q, typed: false, options: o };
+    });
+    startGame(round, { label: challenge ? `Challenge from ${challenge.from}` : pendingChallengeTo && their == null ? `Challenge for ${pendingChallengeTo.username}` : their != null ? 'Challenge' : 'General knowledge', mix: true, seed, diff, their, challenge });
+  } catch (e) { showError(e); }
+}
+function openChallenge() {
+  sheet(`<div class="spread"><h2>Have a challenge code?</h2><button class="icon-btn" data-close-btn aria-label="Close">${I.close}</button></div>
+    <p class="muted">Enter the code a friend sent you to play their exact ten questions and see who scores higher.</p>
+    <input class="answer-input" id="code-input" placeholder="e.g. 2K7Q2XM-1840" autocapitalize="characters" spellcheck="false" aria-label="Challenge code">
+    <p class="small" id="code-error" style="color:var(--bad)" hidden>That code doesn’t look right. It should look like 2K7Q2XM-1840.</p>
+    <button class="btn btn-primary btn-block" data-start="1">Play the challenge</button>`, (b) => {
+    if (!b.dataset.start) return;
+    const m = document.getElementById('code-input').value.trim().toUpperCase().match(/^([1-4])([A-Z0-9]{6})-(\d+)$/);
+    if (!m) { document.getElementById('code-error').hidden = false; return; }
+    $sheet.innerHTML = '';
+    startMix(m[2], +m[1], +m[3]);
+  });
+}
+function openTogether() {
+  const names = S.players?.length ? [...S.players] : [S.name, ''];
+  const p = { per: 5 };
+  const draw = () => sheet(`<div class="spread"><h2>Play together</h2><button class="icon-btn" data-close-btn aria-label="Close">${I.close}</button></div>
+    <p class="muted">Pass the phone around. Everyone gets their own questions from every category, and the app keeps score.</p>
+    <div class="players">${names.map((n, i) => `<div class="row"><input class="answer-input" data-player="${i}" value="${esc(n)}" placeholder="Player ${i + 1}" maxlength="16" aria-label="Player ${i + 1} name">${names.length > 2 ? `<button class="icon-btn" data-remove="${i}" aria-label="Remove player">${I.close}</button>` : ''}</div>`).join('')}</div>
+    ${names.length < 6 ? '<button class="btn btn-ghost" data-add="1">Add a player</button>' : ''}
+    <div class="stack"><span class="field-label">Questions each</span>${segHTML('per', [[3, '3'], [5, '5'], [10, '10']], p.per)}</div>
+    <div class="stack"><span class="field-label">Difficulty</span>${segHTML('diff', DIFFS.slice(0, 4).map((d) => [d.id, d.name]), S.prefs.difficulty)}</div>
+    <button class="btn btn-primary btn-block" data-start="1">Start</button>`, (b) => {
+    document.querySelectorAll('[data-player]').forEach((el) => { names[+el.dataset.player] = el.value; });
+    if (b.dataset.add) names.push('');
+    if (b.dataset.remove) names.splice(+b.dataset.remove, 1);
+    if (b.dataset.per) p.per = +b.dataset.per;
+    if (b.dataset.diff) { S.prefs.difficulty = +b.dataset.diff; save(); }
+    if (b.dataset.start) {
+      const players = names.map((n, i) => n.trim() || `Player ${i + 1}`);
+      S.players = players; save(); $sheet.innerHTML = '';
+      return startTogether(players, p.per);
+    }
+    draw();
+  });
+  draw();
+}
+async function startTogether(players, per) {
+  showLoading('Shuffling the deck…');
+  try {
+    const pool = await loadMix();
+    const cats = CATEGORIES.map((c) => c.id).filter((c) => !['mat', 'law', 'biz', 'fin'].includes(c));
+    const n = players.length * per;
+    const round = shuffle(buildRound(pool, { cats, difficulty: S.prefs.difficulty, count: n * 3, mode: 'mc', recent: S.recent })).slice(0, n);
+    startGame(round, { label: 'Play together', players });
+  } catch (e) { showError(e); }
+}
+function startMisses() {
+  const qs = shuffle(S.misses || []).slice(0, 10).map((q) => prepare(q, S.prefs.mode));
+  startGame(qs, { label: 'Revise my misses', misses: true });
+}
+async function startFriday(again) {
+  showLoading('Fetching this week’s Friday 50…');
+  try {
+    const fri = await loadFriday();
+    const qs = fri.questions.map((q, i) => prepare({ id: `fri-${fri.edition}-${i}`, c: CAT[q.c] ? q.c : 'news', s: q.s || '', d: q.d ?? 2, q: q.q, a: q.a, w: q.w, alt: q.alt || [], f: q.f || '', mc: !!q.mc }, q.c === 'mat' && !q.mc ? 'type' : 'mc'));
+    startGame(qs, { label: `Friday 50 (${fri.week})`, friday: fri.edition });
+  } catch (e) { showError(e); }
+}
+async function startMaths() {
+  startGame(Array.from({ length: 10 }, (_, i) => prepare(mathQuestion(Math.min(3, S.prefs.difficulty + (i >= 7 ? 1 : 0))), 'type')), { label: 'Quick maths', maths: true });
+}
+const SPECIAL = {
+  portrait: { name: 'Famous faces', blurb: 'Who is this? Rulers, scientists, artists and explorers.', test: (q) => q.k === 'portrait', s: 'Portraits' },
+  paintings: { name: 'Art gallery', blurb: 'Who painted it, when, and what is it called?', test: (q) => q.k === 'image' && q.m.startsWith('paintings:'), s: 'Art' },
+  hflags: { name: 'Historical flags', blurb: 'Flags of empires, kingdoms and states that no longer exist.', test: (q) => q.k === 'image' && q.m.startsWith('hflags:'), s: 'Historical flags' },
+  whoami: { name: 'Who am I?', blurb: 'Five clues, hardest first. Guess early for more points.', test: (q) => q.k === 'whoami', s: 'Who am I' },
+  order: { name: 'Put it in order', blurb: 'Planets, PMs, battles, album releases and more.', test: (q) => q.k === 'order', s: 'Order it' },
+};
+async function startSpecial(mode) {
+  showLoading('Fetching questions…');
+  try {
+    const sp = SPECIAL[mode];
+    const pool = (await loadFaces()).filter(sp.test).map((q) => ({ ...q, s: q.s || sp.s }));
+    const round = buildRound(pool, { cats: CATEGORIES.map((c) => c.id), difficulty: S.prefs.difficulty, count: 10, mode: mode === 'whoami' ? S.prefs.mode : 'mc', recent: S.recent });
+    startGame(round, { label: sp.name, special: mode });
+  } catch (e) { showError(e); }
+}
+async function startMapGame(p) {
+  showLoading('Loading the map…');
+  try {
+    const W = await loadWorld(); await loadFlags();
+    const types = p.type === 'mix' ? MAP_TYPES.map((t) => t.id) : [p.type];
+    const picks = [];
+    const used = new Set();
+    for (let i = 0; i < p.count; i++) {
+      const t = types[i % types.length];
+      const pool = mapPool(W, { type: t, region: p.region, difficulty: p.difficulty }).filter((iso) => !used.has(iso));
+      if (!pool.length) break;
+      const iso = pool[(Math.random() * pool.length) | 0]; used.add(iso);
+      picks.push(prepare(mapQuestion(t, iso, W), 'mc'));
+    }
+    startGame(shuffle(picks), { label: `${p.type === 'mix' ? 'Map mix' : MAP_TYPES.find((t) => t.id === p.type).name}: ${p.region}`, map: p });
+  } catch (e) { showError(e); }
+}
+
+// ── Game ──
+async function startGame(qs, meta) {
+  try {
+    if (qs.some((q) => q.k)) { if (view !== 'loading') showLoading('Loading pictures…'); qs = await ensureMedia(qs); }
+    if (!qs.length) throw new Error('No questions matched those settings');
+    game = { qs, i: 0, score: 0, streak: 0, best: 0, results: [], meta, answered: false, clue: 1, ready: false };
+    if (meta.players) game.players = meta.players.map((name) => ({ name, score: 0, right: 0 }));
+    go('game');
+  } catch (e) { showError(e); }
+}
+const limitFor = (q) => (q.k === 'order' ? 60 : q.k === 'whoami' ? 50 : q.k === 'click' ? 25 : q.typed ? TIME_LIMIT.typed : TIME_LIMIT.mc);
+const CLUE_MULT = [1, 0.8, 0.6, 0.45, 0.3];
+function gameView() {
+  const g = game, q = g.qs[g.i], c = CAT[q.c], limit = limitFor(q);
+  if (g.players && !g.ready) {
+    const p = g.players[g.i % g.players.length];
+    $app.innerHTML = `<div class="loading" style="gap:20px"><span class="muted">Question ${g.i + 1} of ${g.qs.length}</span><h1>Pass to ${esc(p.name)}</h1>
+      <div class="facts" style="width:100%">${g.players.map((x) => `<div class="fact"><b>${x.score.toLocaleString()}</b><span class="small muted">${esc(x.name)}</span></div>`).join('')}</div>
+      <button class="btn btn-primary btn-block" data-action="ready">I’m ${esc(p.name)}, show my question</button>
+      <button class="link small" data-action="quit">End game</button></div>`;
+    return;
+  }
+  g.answered = false; g.secondsLeft = limit; g.clue = 1; g.picked = [];
+  const prog = g.qs.length <= 30 ? g.qs.map((_, k) => `<i class="${k < g.i ? (g.results[k].correct ? 'ok' : 'no') : k === g.i ? 'now' : ''}"></i>`).join('') : `<i class="now" style="grid-column:span 1;width:${Math.round(((g.i + 1) / g.qs.length) * 100)}%"></i>`;
+  const media = q.k === 'click' || q.k === 'locate' ? '<div class="map" id="map"><span class="map-hint">Pinch or use +/− to zoom</span></div>'
+    : q.k === 'outline' ? `<div class="outline-box">${outlineSVG(DATA.world, q.m)}</div>`
+    : q.k === 'flag' ? `<div class="flag-box"><img alt="A national flag" src="${DATA.flags[q.m]}"></div>`
+    : q.k === 'portrait' ? `<div class="flag-box"><img class="portrait" alt="Portrait of a historical figure" src="${DATA.portraits[q.m]}"></div>`
+    : q.k === 'image' ? `<div class="flag-box"><img class="portrait" alt="A picture for this question" src="${DATA.img[q.m.split(':')[0]][q.m.split(':')[1]]}"></div>`
+    : q.k === 'whoami' ? `<ol class="clues" id="clues"></ol><button class="btn btn-ghost btn-block" data-action="clue" id="clue-btn">Show another clue</button>`
+    : q.k === 'order' ? `<div class="order-picked" id="picked"></div><div class="chips" id="pool"></div><div class="row"><button class="btn btn-ghost" data-action="order-reset" style="flex:1">Start over</button><button class="btn btn-primary" data-action="order-check" id="order-check" style="flex:1" disabled>Check order</button></div>` : '';
+  $app.innerHTML = `<div class="topbar"><button class="icon-btn" data-action="quit" aria-label="Quit game">${I.close}</button>
+      ${g.qs.length <= 30 ? `<div class="progress" aria-label="Question ${g.i + 1} of ${g.qs.length}">${prog}</div>` : `<div class="meter" style="flex:1;height:5px" aria-label="Question ${g.i + 1} of ${g.qs.length}"><i style="width:${Math.round(((g.i + 1) / g.qs.length) * 100)}%;background:var(--ink)"></i></div>`}<span class="score-pill" id="score">${g.score.toLocaleString()}</span></div>
+    <div class="qcard"><div class="qmeta"><span class="tag"><span class="dot" style="background:${c.color}"></span>${c.name}${q.s && q.s !== 'Classic' && q.s !== 'General' && q.s !== c.name ? ` · ${esc(q.s)}` : ''}</span><span class="tag">${diffName(q.d)}</span>${g.streak >= 2 ? `<span class="tag" style="color:var(--accent)">${g.streak} in a row</span>` : ''}${g.qs.length > 30 ? `<span class="tag num">${g.i + 1} / ${g.qs.length}</span>` : ''}</div>
+      <p class="question">${esc(q.q)}</p>${media}
+      <div class="timer" id="timer"><i id="timer-bar"></i></div>
+      ${q.k === 'click' || q.k === 'order' ? '' : q.k === 'whoami'
+        ? `<form id="type-form" class="stack" autocomplete="off"><input class="answer-input" id="answer-input" placeholder="Type who you think it is" aria-label="Your answer" autocapitalize="words" spellcheck="false"><div class="row"><button class="btn btn-ghost" type="button" data-action="pass" style="flex:1">I don’t know</button><button class="btn btn-primary" type="submit" style="flex:1">Submit</button></div></form><div class="options" id="who-opts" hidden>${q.options.map((o, k) => `<button class="opt" data-opt="${k}"><kbd>${k + 1}</kbd><span>${esc(o)}</span></button>`).join('')}</div>`
+        : q.typed
+        ? `<form id="type-form" class="stack" autocomplete="off"><input class="answer-input" id="answer-input" placeholder="Type your answer" aria-label="Your answer" autocapitalize="words" spellcheck="false"><div class="row"><button class="btn btn-ghost" type="button" data-action="pass" style="flex:1">I don’t know</button><button class="btn btn-primary" type="submit" style="flex:1">Submit</button></div></form>`
+        : `<div class="options">${q.options.map((o, k) => `<button class="opt" data-opt="${k}"><kbd>${k + 1}</kbd><span>${esc(o)}</span></button>`).join('')}</div>`}
+      <div id="after"></div></div>`;
+  if (q.k === 'whoami') drawClues();
+  if (q.k === 'order') { g.pool = shuffle(q.o.map((_, i) => i)); drawOrder(); }
+  if (q.k === 'click' || q.k === 'locate') {
+    g.map = worldMap(document.getElementById('map'), DATA.world, q.k === 'locate' ? { focus: q.m, highlight: q.m } : { onPick: (iso) => !g.answered && answer(iso, limit) });
+  }
+  if (q.typed || q.k === 'whoami') { const input = document.getElementById('answer-input'); if (!q.k) input.focus(); document.getElementById('type-form').onsubmit = (e) => { e.preventDefault(); if (!g.answered && input.value.trim()) answer(input.value, limit); }; }
+  const start = performance.now(), bar = document.getElementById('timer-bar'), timer = document.getElementById('timer');
+  const step = (now) => {
+    if (view !== 'game' || g.answered) return;
+    const left = limit - (now - start) / 1000; g.secondsLeft = left;
+    bar.style.transform = `scaleX(${Math.max(0, left / limit)})`; timer.classList.toggle('low', left < 5);
+    if (left <= 0) { answer(q.k === 'order' ? g.picked.slice() : null, limit); return; }
+    raf = requestAnimationFrame(step);
+  };
+  raf = requestAnimationFrame(step);
+}
+function drawClues() {
+  const g = game, q = g.qs[g.i];
+  document.getElementById('clues').innerHTML = q.h.slice(0, g.clue).map((h, i) => `<li><span class="clue-n">Clue ${i + 1}</span>${esc(h)}</li>`).join('');
+  const btn = document.getElementById('clue-btn');
+  if (btn) { btn.hidden = g.clue >= 5 || g.answered; btn.textContent = `Show clue ${g.clue + 1} (worth ${Math.round(CLUE_MULT[g.clue] * 100)}%)${g.clue === 2 ? ' and options' : ''}`; }
+  const opts = document.getElementById('who-opts'); if (opts) opts.hidden = g.clue < 3 || g.answered;
+}
+function drawOrder() {
+  const g = game, q = g.qs[g.i];
+  document.getElementById('picked').innerHTML = g.picked.length ? g.picked.map((i, n) => `<button class="order-item" data-unpick="${n}"><b>${n + 1}</b>${esc(q.o[i])}</button>`).join('') : '<p class="muted small">Tap the items below in order.</p>';
+  document.getElementById('pool').innerHTML = g.pool.filter((i) => !g.picked.includes(i)).map((i) => `<button class="chip" data-pick="${i}">${esc(q.o[i])}</button>`).join('');
+  document.getElementById('order-check').disabled = g.picked.length !== q.o.length;
+}
+function answer(input, limit) {
+  const g = game, q = g.qs[g.i];
+  if (g.answered) return;
+  g.answered = true; cancelAnimationFrame(raf);
+  let correct, frac = 1;
+  if (q.k === 'order') { const got = input || []; const hits = q.o.filter((_, n) => got[n] === n).length; frac = hits / q.o.length; correct = hits === q.o.length; }
+  else if (q.k === 'click') correct = input === q.m;
+  else if (q.k === 'whoami') correct = input !== null && matches(input, q.a, q.alt);
+  else correct = input !== null && (q.typed ? matches(input, q.a, q.alt) : input === q.a);
+  g.streak = correct ? g.streak + 1 : 0; g.best = Math.max(g.best, g.streak);
+  let pts = scoreAnswer({ correct: correct || (q.k === 'order' && frac >= 0.5), d: q.d, typed: q.typed || q.k === 'click', secondsLeft: g.secondsLeft ?? 0, limit, streak: Math.max(0, g.streak - 1) });
+  if (q.k === 'order' && !correct) pts = Math.round(pts * frac * 0.6);
+  if (q.k === 'whoami') pts = Math.round(pts * CLUE_MULT[g.clue - 1]);
+  if (g.players) { const pl = g.players[g.i % g.players.length]; pl.score += pts; if (correct) pl.right++; }
+  g.score += pts;
+  const given = q.k === 'order' ? (input || []).map((i) => q.o[i]).join(' → ') : q.k === 'click' && input ? DATA.world.meta[input]?.n || input : input;
+  g.results.push({ q, correct, given, pts });
+  document.getElementById('score').textContent = g.score.toLocaleString();
+  if (q.k === 'click') { if (input && !correct) g.map.mark(input, 'wrongpick'); g.map.mark(q.m, 'right'); g.map.zoomTo(q.m); }
+  else if (q.k === 'order') {
+    document.getElementById('pool').innerHTML = ''; $app.querySelector('[data-action=order-reset]').parentElement.hidden = true;
+    document.getElementById('picked').innerHTML = q.o.map((item, n) => `<div class="order-item ${((input || [])[n] === n) ? 'ok' : 'no'}"><b>${n + 1}</b>${esc(item)}${q.ol?.[n] ? `<span class="muted small" style="margin-left:auto">${esc(q.ol[n])}</span>` : ''}</div>`).join('');
+  }
+  if (q.k === 'whoami') { g.clue = 5; drawClues(); document.getElementById('answer-input').disabled = true; $app.querySelector('#type-form .row').hidden = true; document.getElementById('who-opts').hidden = true; }
+  if (q.k === 'order' || q.k === 'whoami') {}
+  else if (q.k === 'click') {}
+  else if (!q.typed) $app.querySelectorAll('.opt').forEach((b) => { const v = q.options[+b.dataset.opt]; b.disabled = true; if (v === q.a) b.classList.add('correct'); else if (v === input) b.classList.add('wrong'); });
+  else { document.getElementById('answer-input').disabled = true; $app.querySelector('#type-form .row').hidden = true; }
+  const last = g.i === g.qs.length - 1;
+  const verdict = q.k === 'order' ? (correct ? `Perfect order  +${pts}` : `${Math.round(frac * q.o.length)} of ${q.o.length} in place${pts ? `  +${pts}` : ''}`)
+    : input === null ? (q.typed && g.secondsLeft > 0 ? 'Passed' : 'Out of time') : correct ? `Correct  +${pts}` : 'Not quite';
+  document.getElementById('after').innerHTML = `<div class="reveal" aria-live="polite"><span class="verdict ${correct ? 'good' : 'bad'}">${verdict}</span>
+    ${q.k === 'order' ? '' : q.typed || q.k === 'whoami' || !correct ? (q.a.length <= 22 ? flapHTML(q.a) : `<p class="verdict" style="font-size:1.1rem">${esc(q.a)}</p>`) : ''}
+    ${q.k === 'click' && input && !correct ? `<span class="small muted">You tapped ${esc(given)}.</span>` : ''}
+    ${q.typed && input && !correct ? `<span class="small muted">You wrote “${esc(input)}”.</span>` : ''}
+    ${q.f ? `<p class="muted">${esc(q.f)}</p>` : ''}
+    <button class="btn btn-primary btn-block" data-action="next" id="next-btn">${last ? 'See results' : 'Next question'}</button></div>`;
+  runFlaps(document.getElementById('after'));
+  document.getElementById('next-btn').focus({ preventScroll: true });
+  document.getElementById('after').scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'nearest' });
+}
+function nextQuestion() { if (game.i < game.qs.length - 1) { game.i++; game.ready = false; gameView(); window.scrollTo(0, 0); } else finishGame(); }
+function finishGame() {
+  const g = game;
+  S.points += g.score; S.games += 1; S.bestStreak = Math.max(S.bestStreak, g.best);
+  g.results.forEach(({ q, correct }) => { S.answered[q.c] = (S.answered[q.c] || 0) + 1; if (correct) S.correct[q.c] = (S.correct[q.c] || 0) + 1; });
+  S.recent = [...g.results.map((r) => r.q.id), ...S.recent].slice(0, 400);
+  // Revise my misses: keep the questions you got wrong; a right answer clears them
+  const keep = (q) => ({ id: q.id, c: q.c, s: q.s, d: q.d, q: q.q, a: q.a, w: q.w, alt: q.alt, f: q.f, mc: q.mc, k: q.k, m: q.m, h: q.h, o: q.o, ol: q.ol });
+  let misses = S.misses || [];
+  g.results.forEach(({ q, correct }) => { misses = misses.filter((x) => x.id !== q.id); if (!correct && q.c !== 'mat' && !String(q.id).startsWith('fri-')) misses.unshift(keep(q)); });
+  S.misses = misses.slice(0, 300);
+  if (g.meta.daily) S.daily[todayKey()] = { score: g.score, correct: g.results.filter((r) => r.correct).length };
+  if (g.meta.friday) { const prev = S.friday[g.meta.friday]; const now = { score: g.score, correct: g.results.filter((r) => r.correct).length }; if (!prev || now.score > prev.score) S.friday[g.meta.friday] = now; }
+  save();
+  try { cloudAfterGame(g); } catch {}
+  go('results');
+}
+function results() {
+  const g = game, right = g.results.filter((r) => r.correct).length;
+  const board = g.players ? `<section class="panel"><h3>Final scores</h3><div class="review">${[...g.players].sort((a, b) => b.score - a.score).map((p, i) => `<div class="review-item" style="display:flex;justify-content:space-between"><span>${i === 0 ? '🏆 ' : ''}${esc(p.name)}</span><span class="num"><b>${p.score.toLocaleString()}</b> <span class="muted">· ${p.right} right</span></span></div>`).join('')}</div></section>` : '';
+  const code = g.meta.seed ? `${g.meta.diff}${g.meta.seed}-${g.score}` : '';
+  const vs = g.meta.their != null ? `<section class="panel"><h3>${g.score > g.meta.their ? 'You win the challenge' : g.score === g.meta.their ? 'A dead heat' : 'They beat you this time'}</h3><p class="muted">You scored ${g.score.toLocaleString()}; ${g.meta.challenge ? esc(g.meta.challenge.from) : 'they'} scored ${g.meta.their.toLocaleString()}.</p></section>` : '';
+  const pals = signedIn() ? (CC.people || []).filter((p) => p.relation === 'friend') : [];
+  const sendPanel = code && g.meta.their == null && !g.players && pals.length ? `<section class="panel"><h3>Send this round to a friend</h3><p class="muted small">They get your exact ten questions in their Friends tab. Works offline; it sends when you’re next online.</p><div class="chips">${pals.map((p) => `<button class="chip" data-sendto="${p.user_id}" aria-pressed="${(g.meta.sentTo || []).includes(p.user_id)}">${(g.meta.sentTo || []).includes(p.user_id) ? '✓ ' : ''}${esc(p.username)}</button>`).join('')}</div></section>` : '';
+  const share = code && g.meta.their == null && !g.players ? `<section class="panel"><h3>${pals.length ? 'Or share a code' : 'Challenge a friend'}</h3><p class="muted small">Send them this code. They enter it under “Have a challenge code?” to get the same ten questions and see if they can beat you.</p><span class="code-box">${code}</span><button class="btn btn-ghost" data-copy="${code}">Copy code</button></section>` : '';
+  $app.innerHTML = `<div class="stack-lg">${board}${vs}<div class="stack" style="gap:8px;padding-top:12px"><span class="muted">${esc(g.meta.label)} finished</span><span class="big-score">${g.score.toLocaleString()}</span><span class="muted">points added to your total</span></div>
+    <div class="facts"><div class="fact"><b>${right}/${g.qs.length}</b><span class="small muted">Correct</span></div><div class="fact"><b>${g.best}</b><span class="small muted">Best streak</span></div><div class="fact"><b>${Math.round((right / g.qs.length) * 100)}%</b><span class="small muted">Accuracy</span></div></div>
+    <div class="row"><button class="btn btn-ghost" data-go="home" style="flex:1">Home</button>${g.meta.daily || g.meta.friday ? '' : '<button class="btn btn-primary" data-action="again" style="flex:1">Play again</button>'}</div>
+    ${sendPanel}${share}
+    <section class="stack"><h2>Review</h2><div class="review">${g.results.map((r) => `<div class="review-item"><span class="mark ${r.correct ? 'ok' : 'no'}">${r.correct ? '✓' : '✕'}</span><div class="stack" style="gap:4px;min-width:0">
+      <span>${esc(r.q.k && r.q.k !== 'order' && r.q.k !== 'whoami' ? `${r.q.q.replace('this', 'the')} (${r.q.s})` : r.q.k === 'whoami' ? `Who am I? ${r.q.h[0]}` : r.q.q)}</span><span class="small"><b>${esc(r.q.a)}</b>${!r.correct && r.given ? `<span class="muted"> · you said ${esc(r.given)}</span>` : ''}</span></div></div>`).join('')}</div></section></div>`;
+}
+
+// ── Name-them-all lists ──
+// ── Name them all ──
+const LIST_MODES = {
+  type: { name: 'Classic', blurb: 'Any order', icon: '✎' },
+  grid: { name: 'Grid', blurb: 'Clue in every slot', icon: '▦' },
+  map: { name: 'Map', blurb: 'Light up the map', icon: '◍' },
+  minefield: { name: 'Minefield', blurb: 'Tap the right ones', icon: '✸' },
+  sequence: { name: 'In order', blurb: 'One after another', icon: '↧' },
+};
+async function loadLists() { return DATA.lists ||= await fetchJSON('data/lists.json'); }
+const listFilter = { cat: 'all', mode: 'all', q: '' };
+const listPct = (l) => { const b = S.listBest[l.id]; return b == null ? null : Math.round((b / l.items.length) * 100); };
+function listCard(l) {
+  const pct = listPct(l), m = LIST_MODES[l.mode] || LIST_MODES.type, c = CAT[l.c];
+  return `<button class="list-card" data-list="${esc(l.id)}">
+    <span class="lc-icon" style="--c:${c.color}" aria-hidden="true">${m.icon}</span>
+    <span class="stack" style="gap:3px;min-width:0"><b>${esc(l.title)}</b><span class="small muted">${l.items.length} answers · ${Math.max(1, Math.round(l.seconds / 60))} min · ${m.name} · ${diffName(l.d)}</span></span>
+    <span class="best">${pct == null ? '' : pct === 100 ? '<span class="perfect">100%</span>' : `${pct}%`}</span></button>`;
+}
+async function lists() {
+  let all;
+  try { all = await loadLists(); } catch (e) { return showError(e); }
+  if (view !== 'lists') return;
+  const day = all[Math.floor(seeded(`lotd-${todayKey()}`)() * all.length)];
+  const cats = CATEGORIES.filter((c) => all.some((l) => l.c === c.id));
+  const done = all.filter((l) => S.listBest[l.id] != null).length;
+  const perfect = all.filter((l) => listPct(l) === 100).length;
+  const draw = () => {
+    const q = normalize(listFilter.q);
+    const shown = all.filter((l) => (listFilter.cat === 'all' || l.c === listFilter.cat) && (listFilter.mode === 'all' || l.mode === listFilter.mode)
+      && (!q || normalize(`${l.title} ${l.prompt} ${(l.tags || []).join(' ')}`).includes(q)));
+    document.getElementById('list-results').innerHTML = shown.length
+      ? (listFilter.cat === 'all' && !q ? cats.map((c) => { const xs = shown.filter((l) => l.c === c.id); return xs.length ? `<section class="stack" style="gap:10px"><div class="row" style="gap:10px"><span class="dot" style="background:${c.color}"></span><h3>${c.name}</h3><span class="small muted">${xs.length}</span></div>${xs.map(listCard).join('')}</section>` : ''; }).join('')
+        : shown.map(listCard).join(''))
+      : '<p class="muted">No lists match. Try another filter or search word.</p>';
+    document.querySelectorAll('[data-lcat]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.lcat === listFilter.cat));
+    document.querySelectorAll('[data-lmode]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.lmode === listFilter.mode));
+  };
+  $app.innerHTML = `<div class="stack-lg">
+    <div class="stack" style="gap:6px"><h1>Name them all</h1><p class="muted">${all.length} lists, ${all.reduce((n, l) => n + l.items.length, 0).toLocaleString()} answers. You’ve played ${done}${perfect ? `, with ${perfect} perfect` : ''}.</p></div>
+    <button class="daily lotd" data-list="${esc(day.id)}">${flapHTML('List of the day')}
+      <span class="spread" style="align-items:center"><span class="stack" style="gap:2px;min-width:0"><b style="font-family:var(--font-display);font-size:1.15rem">${esc(day.title)}</b><span class="small muted">${esc(day.prompt)}</span></span><span class="btn btn-primary" style="min-height:44px;padding:0 18px;flex:none">Play</span></span></button>
+    <div class="stack" style="gap:10px">
+      <input class="answer-input" id="list-search" placeholder="Search lists, e.g. Beatles, Africa, planets" aria-label="Search lists" value="${esc(listFilter.q)}" autocomplete="off">
+      <div class="chips scroll-x"><button class="chip" data-lmode="all">All formats</button>${Object.entries(LIST_MODES).filter(([k]) => all.some((l) => l.mode === k)).map(([k, m]) => `<button class="chip" data-lmode="${k}"><span aria-hidden="true">${m.icon}</span>${m.name}</button>`).join('')}</div>
+      <div class="chips scroll-x"><button class="chip" data-lcat="all">Every topic</button>${cats.map((c) => `<button class="chip" data-lcat="${c.id}"><span class="dot" style="background:${c.color}"></span>${c.name}</button>`).join('')}</div>
+      <button class="link small" data-action="random-list" style="align-self:flex-start">Surprise me with a list I haven’t played</button>
+    </div>
+    <div class="stack-lg" id="list-results"></div></div>`;
+  settleFlaps($app.querySelector('.lotd'));
+  draw();
+  document.getElementById('list-search').oninput = (e) => { listFilter.q = e.target.value; draw(); };
+  $app.querySelectorAll('[data-lcat]').forEach((b) => (b.onclick = () => { listFilter.cat = b.dataset.lcat; draw(); }));
+  $app.querySelectorAll('[data-lmode]').forEach((b) => (b.onclick = () => { listFilter.mode = b.dataset.lmode; draw(); }));
+}
+async function startList(id) {
+  const all = await loadLists();
+  const l = all.find((x) => x.id === id);
+  if (!l) return;
+  if (l.mode === 'map') { showLoading('Loading the map…'); try { await loadWorld(); } catch (e) { return showError(e); } }
+  list = { l, found: new Set(), left: l.seconds, done: false, strikes: 0, wrong: new Set(),
+    board: l.mode === 'minefield' ? shuffle([...l.items.map((it, i) => ({ t: it.a, i })), ...l.decoys.map((t) => ({ t, i: -1 }))]) : null };
+  go('listPlay');
+}
+const fmtClock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+function listPlay() {
+  const L = list, l = L.l, mode = l.mode, total = l.items.length, all = L.found.size === total;
+  const c = CAT[l.c];
+  const resultBox = L.done ? `<div class="reveal"><span class="verdict ${all ? 'good' : 'bad'}">${all ? 'Clean sweep' : L.strikes >= 3 ? 'Boom. Three strikes' : L.gaveUp ? 'Here’s what you missed' : 'Time’s up'}</span>
+      <span class="muted">You got ${L.found.size} of ${total} (${Math.round((L.found.size / total) * 100)}%)${L.points ? ` for ${L.points.toLocaleString()} points` : ''}.${L.prevBest != null && L.found.size > L.prevBest ? ' A new personal best.' : ''}</span>
+      ${l.f ? `<p class="muted small">${esc(l.f)}</p>` : ''}
+      <div class="row"><button class="btn btn-ghost" data-go="lists" style="flex:1">All lists</button><button class="btn btn-primary" data-list="${esc(l.id)}" style="flex:1">Try again</button></div></div>` : '';
+  let body = '';
+  if (mode === 'minefield') {
+    body = `<div class="strikes" aria-label="${L.strikes} of 3 strikes">${[0, 1, 2].map((k) => `<span class="${k < L.strikes ? 'on' : ''}">✕</span>`).join('')}</div>
+      <div class="mines">${L.board.map((b, k) => {
+        const st = b.i >= 0 && L.found.has(b.i) ? 'found' : L.wrong.has(k) ? 'boom' : L.done && b.i >= 0 ? 'missed' : L.done ? 'safe' : '';
+        return `<button class="mine ${st}" data-mine="${k}" ${L.done || st ? 'disabled' : ''}>${esc(b.t)}</button>`; }).join('')}</div>`;
+  } else {
+    const slots = l.items.map((it, k) => {
+      const got = L.found.has(k), next = mode === 'sequence' && !L.done && k === [...Array(total).keys()].find((i) => !L.found.has(i));
+      const label = mode === 'sequence' ? `<span class="hint">${it.h ?? k + 1}</span>` : it.h != null ? `<span class="hint">${esc(it.h)}</span>` : '';
+      return `<div class="slot ${got ? 'found' : L.done ? 'missed' : ''} ${next ? 'next' : ''} ${label ? 'has-hint' : ''}" data-slot="${k}">${label}<span class="ans">${got || L.done ? esc(it.a) : ''}</span></div>`;
+    }).join('');
+    body = `${mode === 'map' ? '<div class="map list-map" id="list-map"></div>' : ''}
+      <div class="slots ${mode === 'grid' || mode === 'sequence' ? 'hinted' : ''} ${mode === 'map' ? 'compact' : ''}" id="slots">${slots}</div>`;
+  }
+  $app.innerHTML = `<div class="stack">
+    <div class="topbar"><button class="icon-btn" data-action="quit-list" aria-label="Leave quiz">${I.close}</button><div class="stack" style="gap:0;flex:1;min-width:0"><span class="small muted"><span class="dot" style="background:${c.color};width:8px;height:8px"></span> ${c.name} · ${(LIST_MODES[mode] || LIST_MODES.type).name}</span><h2>${esc(l.title)}</h2></div></div>
+    <p class="muted">${esc(l.prompt)}</p>
+    <div class="list-hud"><span class="clock" id="clock">${fmtClock(Math.max(0, L.left))}</span><span class="num" id="found-count"><b>${L.found.size}</b><span class="muted"> / ${total}</span></span></div>
+    <div class="meter" style="height:6px"><i id="list-meter" style="width:${(L.found.size / total) * 100}%;background:var(--good)"></i></div>
+    ${resultBox}
+    ${L.done || mode === 'minefield' ? '' : `<input class="answer-input" id="list-input" placeholder="${mode === 'sequence' ? 'Type the next one…' : 'Start typing…'}" autocomplete="off" autocapitalize="words" spellcheck="false" aria-label="Your answer">`}
+    ${body}
+    ${L.done ? '' : '<button class="btn btn-ghost btn-block" data-action="give-up">Give up and show answers</button>'}</div>`;
+  if (mode === 'map') {
+    const W = DATA.world, isos = l.items.map((it) => it.iso);
+    L.map = worldMap(document.getElementById('list-map'), W, { fitIsos: isos, dotIsos: isos });
+    l.items.forEach((it, k) => { if (L.found.has(k)) L.map.mark(it.iso, 'found'); else if (L.done) L.map.mark(it.iso, 'missed'); });
+  }
+  if (!L.done && mode !== 'minefield') {
+    const input = document.getElementById('list-input');
+    input.focus({ preventScroll: true });
+    input.oninput = () => {
+      const hits = findListMatches(input.value, l.items, L.found, mode);
+      if (!hits.length) return;
+      input.value = '';
+      hits.forEach((k) => {
+        L.found.add(k);
+        const slot = $app.querySelector(`[data-slot="${k}"]`);
+        slot.querySelector('.ans').textContent = l.items[k].a; slot.classList.add('found', 'pop'); slot.classList.remove('next');
+        if (mode === 'map') L.map.mark(l.items[k].iso, 'found');
+      });
+      if (mode === 'sequence') { const nk = [...Array(total).keys()].find((i) => !L.found.has(i)); $app.querySelector(`[data-slot="${nk}"]`)?.classList.add('next'); $app.querySelector(`[data-slot="${nk}"]`)?.scrollIntoView({ block: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' }); }
+      listProgress();
+    };
+  }
+  if (!L.done) {
+    clearInterval(listTimer);
+    listTimer = setInterval(() => { L.left--; const el = document.getElementById('clock'); if (el) { el.textContent = fmtClock(Math.max(0, L.left)); el.classList.toggle('low', L.left <= 10); } if (L.left <= 0) endList(); }, 1000);
+  }
+}
+function listProgress() {
+  const L = list;
+  document.querySelector('#found-count b').textContent = L.found.size;
+  document.getElementById('list-meter').style.width = `${(L.found.size / L.l.items.length) * 100}%`;
+  if (L.found.size === L.l.items.length) endList();
+}
+function tapMine(k) {
+  const L = list; if (L.done) return;
+  const b = L.board[k], btn = $app.querySelector(`[data-mine="${k}"]`);
+  if (b.i >= 0) { L.found.add(b.i); btn.classList.add('found', 'pop'); btn.disabled = true; listProgress(); }
+  else {
+    L.wrong.add(k); L.strikes++; btn.classList.add('boom'); btn.disabled = true;
+    $app.querySelectorAll('.strikes span').forEach((x, n) => x.classList.toggle('on', n < L.strikes));
+    if (L.strikes >= 3) endList();
+  }
+}
+function endList(gaveUp) {
+  const L = list; if (L.done) return;
+  clearInterval(listTimer); L.done = true; L.gaveUp = !!gaveUp;
+  L.prevBest = S.listBest[L.l.id] ?? null;
+  L.points = listScore(L.found.size, L.l.items.length, Math.min(3, L.l.d)) * (L.l.d === 4 ? 1.4 : 1) | 0;
+  S.points += L.points;
+  S.listBest[L.l.id] = Math.max(S.listBest[L.l.id] ?? 0, L.found.size);
+  save(); listPlay(); window.scrollTo(0, 0);
+}
+// ── Online: accounts, friends and challenges (optional; every game still works offline) ──
+const CLOUD = { url: 'https://mcqplednizqdssuxweqf.supabase.co', key: 'sb_publishable_sutEqPZyKSjbH94vk4veUw_SKH-LJPx' };
+const jget = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || 'null') ?? d; } catch { return d; } };
+const jset = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+let AUTH = jget('polymath.auth', null);          // { at, rt, exp, uid, email, username }
+let OUTBOX = jget('polymath.outbox', []);        // [{ fn, args }] waiting to sync
+let CC = jget('polymath.cloudcache', {});        // last fetched friends, challenges, boards
+const saveAuth = () => jset('polymath.auth', AUTH), saveOutbox = () => jset('polymath.outbox', OUTBOX), saveCC = () => jset('polymath.cloudcache', CC);
+class Offline extends Error {}
+async function cloudFetch(path, body, token, method = 'POST') {
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 9000);
+  let res;
+  try {
+    res = await fetch(CLOUD.url + path, { method, signal: ctl.signal,
+      headers: { apikey: CLOUD.key, Authorization: `Bearer ${token || CLOUD.key}`, 'Content-Type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body) });
+  } catch { throw new Offline('You’re offline'); } finally { clearTimeout(t); }
+  const text = await res.text(); let data = null; try { data = text ? JSON.parse(text) : null; } catch {}
+  if (!res.ok) { const e = new Error(data?.message || data?.msg || data?.error_description || `Server error ${res.status}`); e.status = res.status; throw e; }
+  return data;
+}
+function takeSession(d, extra = {}) {
+  AUTH = { ...(AUTH || {}), ...extra, at: d.access_token, rt: d.refresh_token, exp: Date.now() + (d.expires_in || 3600) * 1000, uid: d.user?.id || AUTH?.uid, email: d.user?.email || AUTH?.email };
+  saveAuth();
+}
+async function token() {
+  if (!AUTH?.rt) throw new Error('Sign in first');
+  if (Date.now() > AUTH.exp - 60000) {
+    try { takeSession(await cloudFetch('/auth/v1/token?grant_type=refresh_token', { refresh_token: AUTH.rt })); }
+    catch (e) { if (!(e instanceof Offline) && e.status >= 400 && e.status < 500) { signOutLocal(); throw new Error('Please sign in again'); } throw e; }
+  }
+  return AUTH.at;
+}
+const rpc = async (fn, args = {}) => cloudFetch(`/rest/v1/rpc/${fn}`, args, await token());
+function signOutLocal() { AUTH = null; OUTBOX = []; CC = {}; saveAuth(); saveOutbox(); saveCC(); }
+const signedIn = () => !!AUTH?.rt;
+const USERNAME_RE = /^[A-Za-z0-9_]{3,20}$/;
+
+async function signUp(email, password, username) {
+  if (!USERNAME_RE.test(username)) throw new Error('Usernames are 3–20 letters, numbers or underscores');
+  const d = await cloudFetch('/auth/v1/signup', { email, password });
+  if (!d?.access_token) { jset('polymath.pendingName', username); return 'confirm'; }
+  takeSession(d);
+  try { await claimUsername(username); } catch (e) { AUTH.username = null; saveAuth(); throw e; }
+  return 'ok';
+}
+async function signIn(email, password) {
+  takeSession(await cloudFetch('/auth/v1/token?grant_type=password', { email, password }));
+  await afterSignIn();
+}
+async function afterSignIn() {
+  const [p] = (await rpc('my_profile')) || [];
+  if (p) { AUTH.username = p.username; saveAuth(); }
+  else { const pending = jget('polymath.pendingName', null); if (pending) { try { await claimUsername(pending); } catch {} } }
+  jset('polymath.pendingName', null);
+  queuePoints(); flushOutbox();
+}
+// Forgot password: Supabase emails a one-time code (the Reset Password email template shows {{ .Token }}).
+const sendResetCode = (email) => cloudFetch('/auth/v1/recover', { email });
+async function resetWithCode(email, code, password) {
+  takeSession(await cloudFetch('/auth/v1/verify', { type: 'recovery', email, token: code }));
+  await cloudFetch('/auth/v1/user', { password }, AUTH.at, 'PUT');
+  await afterSignIn();
+}
+async function claimUsername(name) {
+  if (!USERNAME_RE.test(name)) throw new Error('Usernames are 3–20 letters, numbers or underscores');
+  const p = await rpc('set_username', { new_username: name });
+  AUTH.username = p.username; saveAuth();
+}
+async function signOut() { try { await cloudFetch('/auth/v1/logout', {}, await token()); } catch {} signOutLocal(); }
+async function deleteAccount() { await rpc('delete_my_account'); signOutLocal(); }
+
+// Results made offline wait in the outbox and are sent next time there's a connection.
+function enqueue(fn, args, dedupe) {
+  if (!signedIn()) return;
+  if (dedupe) OUTBOX = OUTBOX.filter((x) => x.fn !== fn);
+  OUTBOX.push({ fn, args }); saveOutbox(); flushOutbox();
+}
+const queuePoints = () => enqueue('sync_points', { p: S.points }, true);
+let flushing = null;
+function flushOutbox() {
+  if (flushing || !signedIn() || !OUTBOX.length) return flushing;
+  flushing = (async () => {
+    while (OUTBOX.length) {
+      const job = OUTBOX[0];
+      try { await rpc(job.fn, job.args); }
+      catch (e) { if (e instanceof Offline || !e.status || e.status >= 500) break; } // keep for later; a rejected one is dropped
+      OUTBOX.shift(); saveOutbox();
+    }
+  })().finally(() => { flushing = null; if (view === 'friends') friends(); });
+  return flushing;
+}
+window.addEventListener('online', () => flushOutbox());
+document.addEventListener('visibilitychange', () => { if (!document.hidden) flushOutbox(); });
+
+async function refreshCloud() {
+  await flushOutbox();
+  const fri = DATA.friday || jget('polymath.friday', null);
+  const [people, chals, daily, friday, blocks] = await Promise.all([
+    rpc('friends_overview'), rpc('my_challenges'), rpc('friends_board', { board_kind: 'daily', board_ref: todayKey() }),
+    fri ? rpc('friends_board', { board_kind: 'friday', board_ref: String(fri.edition) }) : Promise.resolve(null),
+    rpc('my_blocks').catch(() => [])]);
+  const [me] = (await rpc('my_profile')) || [];
+  if (me) { AUTH.username = me.username; saveAuth(); }
+  CC = { people, chals, daily, friday, blocks, fridayWeek: fri?.week, day: todayKey(), at: Date.now() }; saveCC();
+}
+
+// ── Friends tab ──
+const fState = { board: 'daily', msg: '', err: '', busy: false, mode: 'signin', loaded: false, offline: false };
+function friends() {
+  if (!signedIn()) return friendsSignedOut();
+  if (!AUTH.username) return friendsPickName();
+  drawFriends();
+  if (!fState.loaded && !fState.busy) {
+    fState.busy = true;
+    refreshCloud().then(() => { fState.offline = false; }).catch((e) => { fState.offline = e instanceof Offline; if (!fState.offline) fState.err = e.message; })
+      .finally(() => { fState.busy = false; fState.loaded = true; if (view === 'friends') friends(); });
+  }
+}
+const authErr = (err) => err instanceof Offline ? 'You’re offline. Connect to the internet and try again.'
+  : /not authorized/i.test(err.message) ? 'Password reset emails aren’t switched on yet. Email polymathtrivia@outlook.com and we’ll help.'
+  : /expired|invalid/i.test(err.message) && fState.mode === 'reset' ? 'That code is wrong or has expired. Check the latest email, or send a new code.'
+  : /rate limit|seconds/i.test(err.message) ? 'Please wait a minute before asking for another code.' : err.message;
+function friendsReset() {
+  const step2 = fState.resetStep === 'code';
+  $app.innerHTML = `<div class="stack-lg"><div class="stack" style="gap:6px"><h1>Reset password</h1><p class="muted">${step2 ? `We’ve emailed a code to <b>${esc(fState.email)}</b>. It can take a minute to arrive, so check your junk folder too.` : 'Enter the email you signed up with and we’ll send you a code.'}</p></div>
+    <form class="panel stack" id="reset-form" novalidate>
+      ${step2 ? `<label class="field-label" for="rs-code">Code from the email</label><input class="answer-input num" id="rs-code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="123456" style="letter-spacing:.2em">
+        <label class="field-label" for="rs-pw">New password</label><input class="answer-input" id="rs-pw" type="password" autocomplete="new-password" placeholder="At least 8 characters">`
+      : `<label class="field-label" for="rs-email">Email</label><input class="answer-input" id="rs-email" type="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="you@example.com" value="${esc(fState.email || '')}">`}
+      ${fState.err ? `<p class="small" style="color:var(--bad)">${esc(fState.err)}</p>` : ''}${fState.msg ? `<p class="small">${esc(fState.msg)}</p>` : ''}
+      <button class="btn btn-primary btn-block" type="submit" ${fState.busy ? 'disabled' : ''}>${fState.busy ? 'One moment…' : step2 ? 'Set new password' : 'Send code'}</button>
+      <div class="spread">${step2 ? '<button class="link small" type="button" data-reset="resend">Send a new code</button>' : '<span></span>'}<button class="link small" type="button" data-reset="back">Back to sign in</button></div>
+    </form></div>`;
+  $app.querySelectorAll('[data-reset]').forEach((b) => (b.onclick = () => {
+    fState.err = fState.msg = '';
+    if (b.dataset.reset === 'back') { fState.mode = 'signin'; fState.resetStep = null; }
+    else fState.resetStep = null;
+    friends();
+  }));
+  document.getElementById('reset-form').onsubmit = async (e) => {
+    e.preventDefault(); fState.err = fState.msg = '';
+    if (!step2) {
+      const email = document.getElementById('rs-email').value.trim(); fState.email = email;
+      if (!/^\S+@\S+\.\S+$/.test(email)) { fState.err = 'Enter a valid email address'; return friends(); }
+      fState.busy = true; friends();
+      try { await sendResetCode(email); fState.resetStep = 'code'; } catch (err) { fState.err = authErr(err); }
+    } else {
+      const code = document.getElementById('rs-code').value.replace(/\s/g, ''), pw = document.getElementById('rs-pw').value;
+      if (!/^\d{6,10}$/.test(code)) { fState.err = 'Enter the code from the email'; return friends(); }
+      if (pw.length < 8) { fState.err = 'Use a password of at least 8 characters'; return friends(); }
+      fState.busy = true; friends();
+      try { await resetWithCode(fState.email, code, pw); fState.mode = 'signin'; fState.resetStep = null; fState.loaded = false; fState.msg = 'Password changed. You’re signed in.'; }
+      catch (err) { fState.err = authErr(err); }
+    }
+    fState.busy = false; if (view === 'friends') friends();
+  };
+}
+function friendsSignedOut() {
+  if (fState.mode === 'reset') return friendsReset();
+  const up = fState.mode === 'signup';
+  $app.innerHTML = `<div class="stack-lg"><div class="stack" style="gap:6px"><h1>Friends</h1><p class="muted">Add friends, send them your exact ten questions as a challenge, and compare Daily ten and Friday 50 scores.</p></div>
+    <form class="panel stack" id="auth-form" novalidate>
+      ${segHTML('amode', [['signin', 'Sign in'], ['signup', 'Create account']], fState.mode)}
+      ${up ? `<label class="field-label" for="au-name">Username</label><input class="answer-input" id="au-name" maxlength="20" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="e.g. quizwhiz_42" value="${esc(fState.name ?? S.name.replace(/[^A-Za-z0-9_]/g, '').slice(0, 20))}">` : ''}
+      <label class="field-label" for="au-email">Email</label><input class="answer-input" id="au-email" type="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="you@example.com" value="${esc(fState.email || '')}">
+      <label class="field-label" for="au-pw">Password</label><input class="answer-input" id="au-pw" type="password" autocomplete="${up ? 'new-password' : 'current-password'}" placeholder="${up ? 'At least 8 characters' : 'Password'}">
+      ${fState.err ? `<p class="small" style="color:var(--bad)">${esc(fState.err)}</p>` : ''}${fState.msg ? `<p class="small">${esc(fState.msg)}</p>` : ''}
+      <button class="btn btn-primary btn-block" type="submit" ${fState.busy ? 'disabled' : ''}>${fState.busy ? 'One moment…' : up ? 'Create account' : 'Sign in'}</button>
+      ${up ? '' : '<button class="link small" type="button" id="forgot-btn" style="align-self:center">Forgot password?</button>'}
+      <p class="small muted">An account is optional. Every quiz works without one, offline too. Your email is only used to sign in.</p>
+    </form></div>`;
+  $app.querySelectorAll('[data-amode]').forEach((b) => (b.onclick = (e) => { e.preventDefault(); fState.mode = b.dataset.amode; fState.err = fState.msg = ''; friends(); }));
+  const fb = document.getElementById('forgot-btn');
+  if (fb) fb.onclick = () => { const v = document.getElementById('au-email').value.trim(); if (v) fState.email = v; fState.mode = 'reset'; fState.resetStep = null; fState.err = fState.msg = ''; friends(); };
+  document.getElementById('auth-form').onsubmit = async (e) => {
+    e.preventDefault();
+    const email = document.getElementById('au-email').value.trim(), pw = document.getElementById('au-pw').value, name = up ? document.getElementById('au-name').value.trim() : '';
+    fState.err = fState.msg = ''; fState.email = email; if (up) fState.name = name;
+    if (!/^\S+@\S+\.\S+$/.test(email)) { fState.err = 'Enter a valid email address'; return friends(); }
+    if (pw.length < (up ? 8 : 1)) { fState.err = up ? 'Use a password of at least 8 characters' : 'Enter your password'; return friends(); }
+    fState.busy = true; friends();
+    try {
+      if (up) { const r = await signUp(email, pw, name); if (r === 'confirm') { fState.mode = 'signin'; fState.msg = 'Nearly there. Open the link we just emailed you, then sign in here.'; } else queuePoints(); }
+      else await signIn(email, pw);
+    } catch (err) { fState.err = /invalid login/i.test(err.message) ? 'Wrong email or password. Tap “Forgot password?” to reset it.' : authErr(err); }
+    fState.busy = false; fState.loaded = false; if (view === 'friends') friends();
+  };
+}
+function friendsPickName() {
+  $app.innerHTML = `<div class="stack-lg"><h1>Pick a username</h1><form class="panel stack" id="name-pick"><p class="muted">Friends find you by this name.</p>
+    <input class="answer-input" id="pick-input" maxlength="20" autocapitalize="off" spellcheck="false" placeholder="e.g. quizwhiz_42">
+    ${fState.err ? `<p class="small" style="color:var(--bad)">${esc(fState.err)}</p>` : ''}
+    <button class="btn btn-primary btn-block" type="submit">Save</button><button class="link small" type="button" data-action="signout">Sign out</button></form></div>`;
+  document.getElementById('name-pick').onsubmit = async (e) => {
+    e.preventDefault(); fState.err = '';
+    try { await claimUsername(document.getElementById('pick-input').value.trim()); queuePoints(); } catch (err) { fState.err = err instanceof Offline ? 'You’re offline right now' : err.message; }
+    friends();
+  };
+}
+function drawFriends() {
+  const people = CC.people || [], chals = CC.chals || [];
+  const friendsList = people.filter((p) => p.relation === 'friend'), incoming = people.filter((p) => p.relation === 'incoming'), outgoing = people.filter((p) => p.relation === 'outgoing');
+  const toPlay = chals.filter((c) => c.direction === 'incoming' && !c.played);
+  const done = chals.filter((c) => !(c.direction === 'incoming' && !c.played)).slice(0, 12);
+  const board = fState.board === 'points' ? [...(CC.daily || [])].sort((a, b) => b.points - a.points).map((r) => ({ ...r, val: r.points, sub: rankTitle(r.points).title }))
+    : (CC[fState.board] || []).map((r) => ({ ...r, val: r.score, sub: r.score == null ? 'Not played yet' : `${r.correct}/${fState.board === 'daily' ? 10 : 50} correct` }));
+  const status = fState.busy ? 'Updating…' : fState.offline ? `Offline${CC.at ? `, showing ${new Date(CC.at).toLocaleString(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit' })}` : ''}` : '';
+  $app.innerHTML = `<div class="stack-lg">
+    <div class="spread" style="align-items:flex-end"><div class="stack" style="gap:4px"><h1>Friends</h1><span class="muted small">Signed in as <b>${esc(AUTH.username)}</b>${status ? ` · ${status}` : ''}</span></div></div>
+    ${OUTBOX.length ? `<p class="small muted">${OUTBOX.length} result${OUTBOX.length === 1 ? '' : 's'} waiting to sync. They’ll send next time you’re online.</p>` : ''}
+    ${fState.err ? `<p class="small" style="color:var(--bad)">${esc(fState.err)}</p>` : ''}
+    ${toPlay.length ? `<section class="stack" style="gap:10px"><h2>Your move</h2>${toPlay.map((c) => `<div class="panel spread" style="align-items:center"><span class="stack" style="gap:2px"><b>${esc(c.other_username)} challenged you</b><span class="small muted">Ten questions · ${diffName(c.diff)} · score to beat hidden until you finish</span></span><button class="btn btn-primary" data-chal="${c.id}" style="min-height:44px;flex:none">Play</button></div>`).join('')}</section>` : ''}
+    ${incoming.length ? `<section class="stack" style="gap:10px"><h2>Friend requests</h2>${incoming.map((p) => `<div class="panel spread" style="align-items:center"><b>${esc(p.username)}</b><span class="row" style="gap:8px"><button class="icon-btn" data-pmenu="${p.user_id}" data-pname="${esc(p.username)}" aria-label="More options for ${esc(p.username)}">${I.more}</button><button class="btn btn-ghost" data-freq="${p.user_id}" data-ok="0" style="min-height:40px">Decline</button><button class="btn btn-primary" data-freq="${p.user_id}" data-ok="1" style="min-height:40px">Accept</button></span></div>`).join('')}</section>` : ''}
+    <section class="stack" style="gap:10px"><h2>Leaderboard</h2>
+      ${segHTML('board', [['daily', 'Today’s daily'], ['friday', 'Friday 50'], ['points', 'All time']], fState.board)}
+      ${board.length ? `<div class="review">${board.map((r, i) => `<div class="review-item" style="display:flex;justify-content:space-between;align-items:center;${r.is_me ? 'font-weight:600' : ''}"><span class="row" style="gap:10px"><span class="num muted" style="width:1.4em">${r.val == null ? '' : i + 1}</span><span class="stack" style="gap:0">${esc(r.username)}${r.is_me ? ' (you)' : ''}<span class="small muted" style="font-weight:400">${esc(r.sub)}</span></span></span><span class="num"><b>${r.val == null ? '–' : r.val.toLocaleString()}</b></span></div>`).join('')}</div>` : `<p class="muted small">${fState.busy ? 'Loading…' : 'Connect to the internet to see the leaderboard.'}</p>`}
+      ${fState.board === 'friday' && CC.fridayWeek ? `<p class="small muted">Edition: ${esc(CC.fridayWeek)}. Your first attempt counts.</p>` : fState.board === 'daily' ? '<p class="small muted">Everyone gets the same ten each day.</p>' : ''}
+    </section>
+    <section class="stack" style="gap:10px"><h2>Add a friend</h2>
+      <form class="row" id="add-friend" style="gap:8px"><input class="answer-input" id="add-input" placeholder="Their username" autocapitalize="off" spellcheck="false" maxlength="20" style="flex:1" aria-label="Friend’s username"><button class="btn btn-primary" type="submit" style="flex:none">Add</button></form>
+      ${fState.msg ? `<p class="small">${esc(fState.msg)}</p>` : ''}
+      ${outgoing.length ? `<p class="small muted">Waiting for: ${outgoing.map((p) => esc(p.username)).join(', ')}</p>` : ''}</section>
+    ${done.length ? `<section class="stack" style="gap:10px"><h2>Challenges</h2><div class="review">${done.map((c) => { const res = !c.played ? 'Waiting for them' : c.my_score > c.their_score ? 'You won' : c.my_score === c.their_score ? 'Draw' : 'They won';
+      return `<div class="review-item" style="display:flex;justify-content:space-between;align-items:center"><span class="stack" style="gap:0">${c.direction === 'incoming' ? 'From' : 'To'} ${esc(c.other_username)}<span class="small muted">${res} · ${diffName(c.diff)}</span></span><span class="num">${c.my_score?.toLocaleString() ?? '–'} <span class="muted">v ${c.played || c.direction === 'incoming' ? (c.their_score?.toLocaleString() ?? '–') : '?'}</span></span></div>`; }).join('')}</div></section>` : ''}
+    <section class="stack" style="gap:10px"><h2>Your friends</h2>${friendsList.length ? `<div class="review">${friendsList.map((p) => `<div class="review-item" style="display:flex;justify-content:space-between;align-items:center"><span class="stack" style="gap:0"><b>${esc(p.username)}</b><span class="small muted">${rankTitle(p.points).title} · ${p.points.toLocaleString()} pts</span></span><span class="row" style="gap:6px"><button class="btn btn-ghost" data-challenge-new="${p.user_id}" style="min-height:40px">Challenge</button><button class="icon-btn" data-pmenu="${p.user_id}" data-pname="${esc(p.username)}" data-friend="1" aria-label="More options for ${esc(p.username)}">${I.more}</button></span></div>`).join('')}</div>` : '<p class="muted small">No friends yet. Add someone by their username above.</p>'}</section>
+    ${(CC.blocks || []).length ? `<section class="stack" style="gap:10px"><h2>Blocked players</h2><p class="small muted">They can’t find you, send you friend requests or challenge you.</p><div class="review">${CC.blocks.map((p) => `<div class="review-item" style="display:flex;justify-content:space-between;align-items:center"><b>${esc(p.username)}</b><button class="btn btn-ghost" data-unblock="${p.user_id}" style="min-height:40px">Unblock</button></div>`).join('')}</div></section>` : ''}
+    <p class="small muted">See something offensive? Tap ⋯ next to a player to report or block them, or email polymathtrivia@outlook.com.</p>
+  </div>`;
+  $app.querySelectorAll('[data-board]').forEach((b) => (b.onclick = () => { fState.board = b.dataset.board; drawFriends(); }));
+  document.getElementById('add-friend').onsubmit = async (e) => {
+    e.preventDefault(); const name = document.getElementById('add-input').value.trim(); if (!name) return;
+    fState.msg = fState.err = '';
+    try { const r = await rpc('send_friend_request', { target_username: name }); fState.msg = r === 'accepted' ? `You and ${name} are now friends.` : r === 'already' ? `You’re already friends with ${name}.` : `Request sent to ${name}.`; fState.loaded = false; }
+    catch (err) { fState.err = err instanceof Offline ? 'You’re offline. Try again when you’re connected.' : err.message; }
+    friends();
+  };
+  $app.querySelectorAll('[data-freq]').forEach((b) => (b.onclick = async () => {
+    try { await rpc('respond_friend_request', { from_user: b.dataset.freq, accept: b.dataset.ok === '1' }); } catch (err) { fState.err = err.message; }
+    fState.loaded = false; friends();
+  }));
+  $app.querySelectorAll('[data-pmenu]').forEach((b) => (b.onclick = () => playerMenu(b.dataset.pmenu, b.dataset.pname, !!b.dataset.friend)));
+  $app.querySelectorAll('[data-unblock]').forEach((b) => (b.onclick = async () => {
+    b.disabled = true;
+    try { await rpc('unblock_user', { other: b.dataset.unblock }); fState.msg = 'Unblocked.'; } catch (err) { fState.err = err instanceof Offline ? 'You’re offline right now' : err.message; }
+    fState.loaded = false; friends();
+  }));
+  $app.querySelectorAll('[data-chal]').forEach((b) => (b.onclick = () => { const c = toPlay.find((x) => x.id === b.dataset.chal); startMix(c.seed, c.diff, c.their_score, { id: c.id, from: c.other_username }); }));
+  $app.querySelectorAll('[data-challenge-new]').forEach((b) => (b.onclick = () => { pendingChallengeTo = friendsList.find((x) => x.user_id === b.dataset.challengeNew); startMix(); }));
+}
+// Report, block or remove another player (App Store guideline 1.2)
+function playerMenu(uid, name, isFriend) {
+  const st = { step: 'menu', reason: '' };
+  const done = (msg) => { $sheet.innerHTML = ''; fState.msg = msg; fState.loaded = false; friends(); };
+  const fail = (err) => { st.err = err instanceof Offline ? 'You’re offline. Try again when you’re connected.' : err.message; draw(); };
+  const reasons = ['Offensive username', 'Harassment or spam', 'Cheating', 'Something else'];
+  const draw = () => sheet(st.step === 'menu' ? `<div class="spread"><h2>${esc(name)}</h2><button class="icon-btn" data-close-btn aria-label="Close">${I.close}</button></div>
+      <div class="stack">
+        <button class="btn btn-ghost btn-block" data-do="report">Report ${esc(name)}</button>
+        <button class="btn btn-ghost btn-block" data-do="block" style="color:var(--bad)">Block ${esc(name)}</button>
+        ${isFriend ? `<button class="btn btn-ghost btn-block" data-do="remove">Remove from friends</button>` : ''}
+      </div>${st.err ? `<p class="small" style="color:var(--bad)">${esc(st.err)}</p>` : ''}`
+    : st.step === 'block' ? `<div class="spread"><h2>Block ${esc(name)}?</h2><button class="icon-btn" data-close-btn aria-label="Close">${I.close}</button></div>
+      <p class="muted">They’ll be removed from your friends, any open challenges between you are cancelled, and they won’t be able to find you or send you requests. They aren’t told. You can unblock them later in the Friends tab.</p>
+      ${st.err ? `<p class="small" style="color:var(--bad)">${esc(st.err)}</p>` : ''}
+      <div class="row"><button class="btn btn-ghost" data-close-btn style="flex:1">Cancel</button><button class="btn btn-primary" data-do="block-yes" style="flex:1;background:var(--bad)">Block</button></div>`
+    : st.step === 'remove' ? `<div class="spread"><h2>Remove ${esc(name)}?</h2><button class="icon-btn" data-close-btn aria-label="Close">${I.close}</button></div>
+      <p class="muted">You’ll stop seeing each other on your friends leaderboards. You can add each other again later.</p>
+      ${st.err ? `<p class="small" style="color:var(--bad)">${esc(st.err)}</p>` : ''}
+      <div class="row"><button class="btn btn-ghost" data-close-btn style="flex:1">Cancel</button><button class="btn btn-primary" data-do="remove-yes" style="flex:1">Remove</button></div>`
+    : `<div class="spread"><h2>Report ${esc(name)}</h2><button class="icon-btn" data-close-btn aria-label="Close">${I.close}</button></div>
+      <p class="muted">What’s wrong? We review every report, usually within 24 hours, and remove offensive usernames and accounts.</p>
+      <div class="chips">${reasons.map((r) => `<button class="chip" data-reason="${esc(r)}" aria-pressed="${st.reason === r}">${esc(r)}</button>`).join('')}</div>
+      <label class="toggle-row" style="gap:12px"><span>Also block ${esc(name)}</span><button class="switch" role="switch" data-alsoblock="1" aria-checked="${!!st.alsoBlock}" aria-label="Also block"></button></label>
+      ${st.err ? `<p class="small" style="color:var(--bad)">${esc(st.err)}</p>` : ''}
+      <button class="btn btn-primary btn-block" data-do="report-send" ${st.reason ? '' : 'disabled'}>Send report</button>`, async (b) => {
+    if (b.dataset.reason) { st.reason = b.dataset.reason; return draw(); }
+    if (b.dataset.alsoblock) { st.alsoBlock = !st.alsoBlock; return draw(); }
+    const d = b.dataset.do; if (!d) return;
+    st.err = '';
+    if (d === 'report' || d === 'block' || d === 'remove') { st.step = d; return draw(); }
+    b.disabled = true;
+    try {
+      if (d === 'block-yes') { await rpc('block_user', { other: uid }); return done(`${name} is blocked.`); }
+      if (d === 'remove-yes') { await rpc('remove_friend', { other: uid }); return done(`${name} was removed from your friends.`); }
+      if (d === 'report-send') {
+        await rpc('report_user', { other: uid, reason: st.reason });
+        if (st.alsoBlock) await rpc('block_user', { other: uid });
+        return done(`Thanks. Your report about ${name} was sent${st.alsoBlock ? ' and they’re blocked' : ''}.`);
+      }
+    } catch (err) { fail(err); }
+  });
+  draw();
+}
+// When you tap Challenge next to a friend, the next General knowledge game is sent to them.
+let pendingChallengeTo = null;
+function cloudAfterGame(g) {
+  if (!signedIn()) return;
+  const right = g.results.filter((r) => r.correct).length;
+  if (g.meta.daily) enqueue('submit_score', { kind: 'daily', ref: todayKey(), score: g.score, correct: right, total: g.qs.length });
+  if (g.meta.friday) enqueue('submit_score', { kind: 'friday', ref: String(g.meta.friday), score: g.score, correct: right, total: g.qs.length });
+  if (g.meta.challenge) {
+    enqueue('finish_challenge', { challenge_id: g.meta.challenge.id, score: g.score, correct: right });
+    const c = (CC.chals || []).find((x) => x.id === g.meta.challenge.id); if (c) { c.played = true; c.my_score = g.score; saveCC(); }
+  }
+  if (g.meta.mix && g.meta.their == null && pendingChallengeTo) { sendChallenge(pendingChallengeTo, g); pendingChallengeTo = null; }
+  queuePoints();
+}
+function sendChallenge(p, g) {
+  const right = g.results.filter((r) => r.correct).length;
+  enqueue('create_challenge', { to_user: p.user_id, seed: g.meta.seed, diff: g.meta.diff, score: g.score, correct: right });
+  (g.meta.sentTo ||= []).push(p.user_id);
+}
+async function profile() {
+  const r = rankTitle(S.points);
+  const total = Object.values(S.answered).reduce((a, b) => a + b, 0), right = Object.values(S.correct).reduce((a, b) => a + b, 0);
+  let idx = null; try { idx = await loadIndex(); } catch {}
+  if (view !== 'profile') return;
+  $app.innerHTML = `<div class="stack-lg"><div class="row" style="gap:16px"><span class="avatar">${esc(S.name.slice(0, 1).toUpperCase())}</span><div class="stack" style="gap:2px;min-width:0"><h1 style="font-size:1.7rem">${esc(S.name)}</h1><span class="muted">${r.title} · ${S.points.toLocaleString()} pts</span></div></div>
+    <div class="facts"><div class="fact"><b>${S.games}</b><span class="small muted">Games</span></div><div class="fact"><b>${total ? Math.round((right / total) * 100) + '%' : '–'}</b><span class="small muted">Accuracy</span></div><div class="fact"><b>${S.bestStreak}</b><span class="small muted">Best streak</span></div></div>
+    <section class="panel"><h3>By category</h3><div class="bars">${CATEGORIES.map((c) => { const a = S.answered[c.id] || 0, k = S.correct[c.id] || 0, p = a ? Math.round((k / a) * 100) : 0;
+      return `<div class="bar-row" style="--c:${c.color}"><span>${c.name}</span><div class="meter"><i style="width:${p}%"></i></div><span>${a ? p + '%' : '–'}</span></div>`; }).join('')}</div></section>
+    ${Object.keys(S.daily).length ? `<section class="panel"><h3>Your daily ten</h3><div class="review">${Object.entries(S.daily).sort((a, b) => b[0].localeCompare(a[0])).slice(0, 10).map(([d, v]) => `<div class="review-item" style="display:flex;justify-content:space-between"><span>${new Date(d + 'T00:00').toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })}</span><span class="num"><b>${v.score.toLocaleString()}</b> <span class="muted">· ${v.correct}/10</span></span></div>`).join('')}</div></section>` : ''}
+    <section class="panel"><h3>Question bank</h3><p class="muted small">${idx ? `${idx.total.toLocaleString()} questions across ${CATEGORIES.length} categories, plus map, outline and flag rounds for every country.` : ''}</p>
+      <div class="credits"><span class="muted">Questions are written for Polymath or generated from open data. Thanks to:</span>${Object.entries(SOURCES).filter(([k]) => k !== 'polymath').map(([, v]) => `<span>${esc(v)}</span>`).join('')}<span>Map: Natural Earth via datasets/geo-countries (public domain)</span></div></section>
+    <section class="panel" id="account-area"><h3>Account</h3>${signedIn() ? `<p class="muted small">Signed in as <b>${esc(AUTH.username || '')}</b>${AUTH.email ? ` (${esc(AUTH.email)})` : ''}. Friends, challenges and leaderboard scores are stored online; everything else stays on this phone.</p>
+      <div class="row"><button class="btn btn-ghost" data-action="signout" style="flex:1">Sign out</button><button class="btn btn-ghost" data-action="account-delete" style="flex:1;color:var(--bad)">Delete account</button></div>`
+      : `<p class="muted small">No account. Everything works offline without one. Sign in to add friends and challenge them.</p><button class="btn btn-ghost btn-block" data-go="friends">Sign in or create an account</button>`}</section>
+    <div id="reset-area"><button class="btn btn-ghost btn-block" data-action="reset">Reset profile</button></div></div>`;
+}
+
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-sendto],[data-mine],[data-special],[data-copy],[data-go],[data-action],[data-opt],[data-quick],[data-list],[data-map],[data-topic],[data-pick],[data-unpick]');
+  if (!b || b.closest('#sheet-root')) return;
+  if (b.dataset.go) return go(b.dataset.go);
+  if (b.dataset.sendto && game && !(game.meta.sentTo || []).includes(b.dataset.sendto)) { const p = (CC.people || []).find((x) => x.user_id === b.dataset.sendto); if (p) { sendChallenge(p, game); results(); } return; }
+  if (b.dataset.copy) { const t = b.dataset.copy; navigator.clipboard?.writeText(t).then(() => { b.textContent = 'Copied'; }).catch(() => { b.textContent = t; }); return; }
+  if (b.dataset.opt != null && game && !game.answered) return answer(game.qs[game.i].options[+b.dataset.opt], limitFor(game.qs[game.i]));
+  if (b.dataset.quick) return openSetup({ cats: [b.dataset.quick] });
+  if (b.dataset.list) return startList(b.dataset.list);
+  if (b.dataset.map) return openMapSetup(b.dataset.map);
+  if (b.dataset.topic) return openTopic(b.dataset.topic);
+  if (b.dataset.special) return startSpecial(b.dataset.special);
+  if (b.dataset.mine != null) return tapMine(+b.dataset.mine);
+  if (b.dataset.pick != null && game && !game.answered) { game.picked.push(+b.dataset.pick); return drawOrder(); }
+  if (b.dataset.unpick != null && game && !game.answered) { game.picked.splice(+b.dataset.unpick, 1); return drawOrder(); }
+  const a = b.dataset.action;
+  if (a === 'custom') openSetup();
+  if (a === 'map-setup') openMapSetup();
+
+  if (a === 'mix') startMix();
+  if (a === 'friday') startFriday();
+  if (a === 'maths') startMaths();
+  if (a === 'daily') { showLoading('Fetching today’s questions…'); dailyRound().then((r) => startGame(r, { label: 'Daily ten', daily: true })).catch(showError); }
+  if (a === 'next') nextQuestion();
+  if (a === 'ready') { game.ready = true; gameView(); }
+  if (a === 'clue' && game && !game.answered && game.clue < 5) { game.clue++; drawClues(); }
+  if (a === 'order-reset' && game && !game.answered) { game.picked = []; drawOrder(); }
+  if (a === 'order-check' && game && !game.answered) answer(game.picked.slice(), limitFor(game.qs[game.i]));
+  if (a === 'together') openTogether();
+  if (a === 'live') { location.href = new URL('../live/', location.href).href; return; }
+  if (a === 'misses') startMisses();
+  if (a === 'challenge') openChallenge();
+  if (a === 'pass') answer(null, limitFor(game.qs[game.i]));
+  if (a === 'quit') { cancelAnimationFrame(raf); game = null; pendingChallengeTo = null; go('home'); }
+  if (a === 'again') { const m = game.meta; m.misses ? startMisses() : m.players ? startTogether(m.players, game.qs.length / m.players.length) : m.mix ? startMix() : m.friday ? startFriday() : m.maths ? startMaths() : m.special ? startSpecial(m.special) : m.map ? startMapGame(m.map) : startCustom(m.prefs || S.prefs); }
+  if (a === 'give-up') endList(true);
+  if (a === 'random-list') loadLists().then((all) => { const fresh = all.filter((l) => S.listBest[l.id] == null); const pick = (fresh.length ? fresh : all)[(Math.random() * (fresh.length || all.length)) | 0]; startList(pick.id); });
+  if (a === 'quit-list') { clearInterval(listTimer); go('lists'); }
+  if (a === 'reset') document.getElementById('reset-area').innerHTML = `<div class="panel"><p>This clears your points, stats and name on this device.</p><div class="row"><button class="btn btn-ghost" data-action="reset-cancel" style="flex:1">Keep it</button><button class="btn btn-primary" data-action="reset-confirm" style="flex:1">Reset</button></div></div>`;
+  if (a === 'reset-cancel' || a === 'account-cancel') profile();
+  if (a === 'signout') { signOut().then(() => { fState.loaded = false; render(); }); }
+  if (a === 'account-delete') document.getElementById('account-area').innerHTML = `<h3>Delete your account?</h3><p class="muted small">This permanently deletes your username, friends, challenges and online scores. Your points and stats on this phone stay.</p><p class="small" id="del-err" style="color:var(--bad)" hidden></p><div class="row"><button class="btn btn-ghost" data-action="account-cancel" style="flex:1">Keep it</button><button class="btn btn-primary" data-action="account-delete-confirm" style="flex:1;background:var(--bad)">Delete</button></div>`;
+  if (a === 'account-delete-confirm') { b.disabled = true; deleteAccount().then(() => { fState.loaded = false; profile(); }).catch((err) => { const el = document.getElementById('del-err'); el.hidden = false; el.textContent = err instanceof Offline ? 'You need to be online to delete your account.' : err.message; b.disabled = false; }); }
+  if (a === 'reset-confirm') { S = blank(); save(); go('welcome'); }
+});
+$tabs.addEventListener('click', (e) => { const b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); });
+document.addEventListener('keydown', (e) => {
+  if (view !== 'game' || !game) return;
+  const q = game.qs[game.i];
+  if (!game.answered && q.options && !q.typed && !(q.k === 'whoami' && game.clue < 3) && document.activeElement?.tagName !== 'INPUT' && /^[1-4]$/.test(e.key)) answer(q.options[+e.key - 1], limitFor(q));
+  else if (game.answered && e.key === 'Enter' && document.activeElement?.id !== 'next-btn') nextQuestion();
+});
+render();
+flushOutbox();
+})();
+</script>
+
+</body>
+</html>
