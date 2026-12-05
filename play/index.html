@@ -1101,7 +1101,7 @@ async function home() {
     <section class="stack" style="gap:12px">
       ${card('maths', 'Quick maths', 'Ten mental arithmetic questions against the clock. Type the answer.', 'Play', 'style="border-color:var(--line)"')}
       ${card('together', 'Play together', 'Two to six players on one phone. Pass it around; the app keeps score.', 'Set up', 'style="border-color:var(--line)"')}
-      ${window.Capacitor ? '' : card('live', 'Game night', 'Host on a TV or laptop. Everyone joins on their own phone with a room code.', 'Host', 'style="border-color:var(--line)"')}
+      ${card('live', 'Game night', 'Host on a TV or laptop. Everyone joins on their own phone with a room code.', 'Host', 'style="border-color:var(--line)"')}
       ${S.misses?.length ? card('misses', 'Revise my misses', `${S.misses.length} question${S.misses.length === 1 ? '' : 's'} you got wrong. Answer one right and it’s cleared.`, 'Play', 'style="border-color:var(--line)"') : ''}
       <button class="link small" data-action="challenge" style="align-self:flex-start">Have a challenge code?</button>
     </section>
@@ -1988,7 +1988,7 @@ document.addEventListener('click', (e) => {
   if (a === 'order-reset' && game && !game.answered) { game.picked = []; drawOrder(); }
   if (a === 'order-check' && game && !game.answered) answer(game.picked.slice(), limitFor(game.qs[game.i]));
   if (a === 'together') openTogether();
-  if (a === 'live') { location.href = new URL('../live/', location.href).href; return; }
+  if (a === 'live') { if (window.Capacitor) window.open('https://polymathtrivia.com/live/', '_blank'); else location.href = new URL('../live/', location.href).href; return; }
   if (a === 'misses') startMisses();
   if (a === 'challenge') openChallenge();
   if (a === 'pass') answer(null, limitFor(game.qs[game.i]));
