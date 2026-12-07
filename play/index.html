@@ -1225,40 +1225,84 @@ async function loadChallengePool() {
   return DATA.ch1 ||= (async () => { const p = await fetchJSON('data/challenge1.json'); return { cats: p.cats, q: p.q.map(([c, id, d, q, a, w, f]) => ({ id, c, s: '', d, q, a, w, alt: [], f: f || '', mc: true })) }; })();
 }
 const newSeed = () => { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let x = ''; for (let i = 0; i < 6; i++) x += A[(Math.random() * A.length) | 0]; return x; };
-async function startMix(seed, diff, their, challenge, legacy) {
+// A challenge spec: how many questions and which categories (a bitmask over the frozen pool's category list).
+const CH_DEFAULT = { n: 10, mask: 8191 }; // ten questions from the 13 mainstream categories
+const CH_COUNTS = [5, 10, 15, 20];
+const isDefaultSpec = (sp) => sp.n === CH_DEFAULT.n && sp.mask === CH_DEFAULT.mask;
+function challengeCode(meta, score) {
+  if (!meta.seed || !meta.v) return '';
+  const sp = meta.spec || CH_DEFAULT;
+  return isDefaultSpec(sp) ? `P${meta.diff}${meta.seed}-${score}` : `P${meta.diff}${'ABCD'[CH_COUNTS.indexOf(sp.n)]}${meta.seed}-${sp.mask.toString(36).toUpperCase()}-${score}`;
+}
+async function startMix(seed, diff, their, challenge, legacy, spec) {
   showLoading('Shuffling the deck…');
   try {
+    spec = legacy ? CH_DEFAULT : spec || CH_DEFAULT;
     const CP = legacy ? null : await loadChallengePool();
     const pool = legacy ? await loadMix() : CP.q;
     diff = diff ?? S.prefs.difficulty;
     seed = seed || newSeed();
     const rnd = seeded(`mix-${seed}-${diff}`);
-    const cats = (legacy ? CATEGORIES.map((c) => c.id).filter((c) => !['mat', 'law', 'biz', 'fin'].includes(c)) : [...CP.cats]).filter((c) => pool.some((q) => q.c === c));
+    const cats = (legacy ? CATEGORIES.map((c) => c.id).filter((c) => !['mat', 'law', 'biz', 'fin'].includes(c)) : CP.cats.filter((c, i) => spec.mask & (1 << i))).filter((c) => pool.some((q) => q.c === c));
+    if (!cats.length) throw new Error('Pick at least one category');
     for (let i = cats.length - 1; i > 0; i--) { const j = (rnd() * (i + 1)) | 0; [cats[i], cats[j]] = [cats[j], cats[i]]; }
-    const recent = new Set(); // no per-player filtering, so a challenge replays exactly the same ten
-    const round = cats.slice(0, 10).map((c) => {
-      let cand = pool.filter((q) => q.c === c && q.d === Math.min(diff, 3) && !recent.has(q.id));
-      if (!cand.length) cand = pool.filter((q) => q.c === c);
-      const q = cand[(rnd() * cand.length) | 0];
+    // no per-player filtering, so a challenge replays exactly the same questions; categories take turns
+    const used = new Set(), round = [];
+    for (let k = 0; round.length < spec.n && k < spec.n * 4; k++) {
+      const c = cats[k % cats.length];
+      let cand = pool.filter((q) => q.c === c && q.d === Math.min(diff, 3) && !used.has(q.id));
+      if (!cand.length) cand = pool.filter((q) => q.c === c && !used.has(q.id));
+      if (!cand.length) continue;
+      const q = cand[(rnd() * cand.length) | 0]; used.add(q.id);
       const o = [q.a, ...q.w];
       for (let i = o.length - 1; i > 0; i--) { const j = (rnd() * (i + 1)) | 0; [o[i], o[j]] = [o[j], o[i]]; }
-      return { ...q, typed: false, options: o };
-    });
-    startGame(round, { v: legacy ? 0 : 1, label: legacy && their != null ? `Challenge from ${challenge ? challenge.from : 'an older app version'} (questions may differ)` : challenge ? `Challenge from ${challenge.from}` : pendingChallengeTo && their == null ? `Challenge for ${pendingChallengeTo.username}` : their != null ? 'Challenge' : 'General knowledge', mix: true, seed, diff, their, challenge });
+      round.push({ ...q, typed: false, options: o });
+    }
+    startGame(round, { v: legacy ? 0 : 1, spec, label: legacy && their != null ? `Challenge from ${challenge ? challenge.from : 'an older app version'} (questions may differ)` : challenge ? `Challenge from ${challenge.from}` : pendingChallengeTo && their == null ? `Challenge for ${pendingChallengeTo.username}` : their != null ? 'Challenge' : isDefaultSpec(spec) ? 'General knowledge' : 'Custom challenge', mix: true, seed, diff, their, challenge });
   } catch (e) { showError(e); }
+}
+// Set up a challenge: categories, difficulty and number of questions. friend = the friend to send it to (or null for a code).
+function openChallengeSetup(friend) {
+  const p = { mask: S.prefs.chMask || CH_DEFAULT.mask, n: S.prefs.chN || CH_DEFAULT.n };
+  const ids = ['sci', 'nat', 'his', 'geo', 'pol', 'cul', 'art', 'food', 'spo', 'tec', 'fil', 'mus', 'lng', 'biz', 'fin', 'law'];
+  const draw = () => sheet(`<div class="spread"><h2>${friend ? `Challenge ${esc(friend.username)}` : 'Make a challenge'}</h2><button class="icon-btn" data-close-btn aria-label="Close">${I.close}</button></div>
+    <p class="muted">${friend ? 'Play your round, then they get the exact same questions.' : 'Play your round, then share the code so friends get the exact same questions.'}</p>
+    <div class="stack"><span class="spread"><span class="field-label">Categories</span><span class="row" style="gap:12px"><button class="link small" data-preset="${CH_DEFAULT.mask}">Mainstream</button><button class="link small" data-preset="65535">All</button></span></span>
+      <div class="chips">${ids.map((id, i) => `<button class="chip" data-chm="${i}" aria-pressed="${!!(p.mask & (1 << i))}"><span class="dot" style="background:${CAT[id].color}"></span>${CAT[id].name}</button>`).join('')}</div></div>
+    <div class="stack"><span class="field-label">Questions</span>${segHTML('chn', CH_COUNTS.map((n) => [n, String(n)]), p.n)}</div>
+    <div class="stack"><span class="field-label">Difficulty</span>${segHTML('diff', DIFFS.slice(0, 4).map((d) => [d.id, d.name]), Math.min(S.prefs.difficulty, 3))}</div>
+    <p class="small" id="ch-error" style="color:var(--bad)" hidden>Pick at least one category.</p>
+    <button class="btn btn-primary btn-block" data-start="1">Play my round</button>`, (b) => {
+    if (b.dataset.chm != null) p.mask ^= 1 << +b.dataset.chm;
+    if (b.dataset.preset) p.mask = +b.dataset.preset;
+    if (b.dataset.chn) p.n = +b.dataset.chn;
+    if (b.dataset.diff) { S.prefs.difficulty = +b.dataset.diff; save(); }
+    if (b.dataset.start) {
+      if (!p.mask) { document.getElementById('ch-error').hidden = false; return; }
+      S.prefs.chMask = p.mask; S.prefs.chN = p.n; save(); $sheet.innerHTML = '';
+      pendingChallengeTo = friend || null;
+      return startMix(null, Math.min(S.prefs.difficulty, 3), null, null, false, { n: p.n, mask: p.mask });
+    }
+    draw();
+  });
+  draw();
 }
 function openChallenge() {
   sheet(`<div class="spread"><h2>Have a challenge code?</h2><button class="icon-btn" data-close-btn aria-label="Close">${I.close}</button></div>
-    <p class="muted">Enter the code a friend sent you to play their exact ten questions and see who scores higher.</p>
+    <p class="muted">Enter the code a friend sent you to play their exact questions and see who scores higher.</p>
     <input class="answer-input" id="code-input" placeholder="e.g. P2K7Q2XM-1840" autocapitalize="characters" spellcheck="false" aria-label="Challenge code">
     <p class="small" id="code-error" style="color:var(--bad)" hidden>That code doesn’t look right. It should look like P2K7Q2XM-1840.</p>
-    <button class="btn btn-primary btn-block" data-start="1">Play the challenge</button>`, (b) => {
+    <button class="btn btn-primary btn-block" data-start="1">Play the challenge</button>
+    <button class="btn btn-ghost btn-block" data-make="1">Make your own challenge</button>`, (b) => {
+    if (b.dataset.make) { $sheet.innerHTML = ''; return openChallengeSetup(null); }
     if (!b.dataset.start) return;
     const raw = document.getElementById('code-input').value.replace(/\s/g, '').toUpperCase();
-    const m = raw.match(/^P([0-4])([A-Z0-9]{6})-(\d+)$/), old = raw.match(/^([0-4])([A-Z0-9]{1,6})-(\d+)$/);
-    if (!m && !old) { document.getElementById('code-error').hidden = false; return; }
+    const m = raw.match(/^P([0-4])([A-Z0-9]{6})-(\d+)$/), m2 = raw.match(/^P([0-4])([A-D])([A-Z0-9]{6})-([0-9A-Z]{1,4})-(\d+)$/), old = raw.match(/^([0-4])([A-Z0-9]{1,6})-(\d+)$/);
+    if (!m && !m2 && !old) { document.getElementById('code-error').hidden = false; return; }
     $sheet.innerHTML = '';
-    if (m) startMix(m[2], +m[1], +m[3]); else startMix(old[2], +old[1], +old[3], null, true);
+    if (m) startMix(m[2], +m[1], +m[3]);
+    else if (m2) startMix(m2[3], +m2[1], +m2[5], null, false, { n: CH_COUNTS['ABCD'.indexOf(m2[2])], mask: parseInt(m2[4], 36) || CH_DEFAULT.mask });
+    else startMix(old[2], +old[1], +old[3], null, true);
   });
 }
 function openTogether() {
@@ -1476,11 +1520,11 @@ function finishGame() {
 function results() {
   const g = game, right = g.results.filter((r) => r.correct).length;
   const board = g.players ? `<section class="panel"><h3>Final scores</h3><div class="review">${[...g.players].sort((a, b) => b.score - a.score).map((p, i) => `<div class="review-item" style="display:flex;justify-content:space-between"><span>${i === 0 ? '🏆 ' : ''}${esc(p.name)}</span><span class="num"><b>${p.score.toLocaleString()}</b> <span class="muted">· ${p.right} right</span></span></div>`).join('')}</div></section>` : '';
-  const code = g.meta.seed && g.meta.v ? `P${g.meta.diff}${g.meta.seed}-${g.score}` : '';
+  const code = challengeCode(g.meta, g.score);
   const vs = g.meta.their != null ? `<section class="panel"><h3>${g.score > g.meta.their ? 'You win the challenge' : g.score === g.meta.their ? 'A dead heat' : 'They beat you this time'}</h3><p class="muted">You scored ${g.score.toLocaleString()}; ${g.meta.challenge ? esc(g.meta.challenge.from) : 'they'} scored ${g.meta.their.toLocaleString()}.</p></section>` : '';
   const pals = signedIn() ? (CC.people || []).filter((p) => p.relation === 'friend') : [];
-  const sendPanel = code && g.meta.their == null && !g.players && pals.length ? `<section class="panel"><h3>Send this round to a friend</h3><p class="muted small">They get your exact ten questions in their Friends tab. Works offline; it sends when you’re next online.</p><div class="chips">${pals.map((p) => `<button class="chip" data-sendto="${p.user_id}" aria-pressed="${(g.meta.sentTo || []).includes(p.user_id)}">${(g.meta.sentTo || []).includes(p.user_id) ? '✓ ' : ''}${esc(p.username)}</button>`).join('')}</div></section>` : '';
-  const share = code && g.meta.their == null && !g.players ? `<section class="panel"><h3>${pals.length ? 'Or share a code' : 'Challenge a friend'}</h3><p class="muted small">Send them this code. They enter it under “Have a challenge code?” to get the same ten questions and see if they can beat you.</p><span class="code-box">${code}</span><button class="btn btn-ghost" data-copy="${code}">Copy code</button></section>` : '';
+  const sendPanel = code && g.meta.their == null && !g.players && pals.length ? `<section class="panel"><h3>Send this round to a friend</h3><p class="muted small">They get your exact questions in their Friends tab. Works offline; it sends when you’re next online.</p><div class="chips">${pals.map((p) => `<button class="chip" data-sendto="${p.user_id}" aria-pressed="${(g.meta.sentTo || []).includes(p.user_id)}">${(g.meta.sentTo || []).includes(p.user_id) ? '✓ ' : ''}${esc(p.username)}</button>`).join('')}</div></section>` : '';
+  const share = code && g.meta.their == null && !g.players ? `<section class="panel"><h3>${pals.length ? 'Or share a code' : 'Challenge a friend'}</h3><p class="muted small">Send them this code. They enter it under “Have a challenge code?” to get the same questions and see if they can beat you.</p><span class="code-box">${code}</span><button class="btn btn-ghost" data-copy="${code}">Copy code</button></section>` : '';
   $app.innerHTML = `<div class="stack-lg">${board}${vs}<div class="stack" style="gap:8px;padding-top:12px"><span class="muted">${esc(g.meta.label)} finished</span><span class="big-score">${g.score.toLocaleString()}</span><span class="muted">points added to your total</span></div>
     <div class="facts"><div class="fact"><b>${right}/${g.qs.length}</b><span class="small muted">Correct</span></div><div class="fact"><b>${g.best}</b><span class="small muted">Best streak</span></div><div class="fact"><b>${Math.round((right / g.qs.length) * 100)}%</b><span class="small muted">Accuracy</span></div></div>
     <div class="row"><button class="btn btn-ghost" data-go="home" style="flex:1">Home</button>${g.meta.daily || g.meta.friday ? '' : '<button class="btn btn-primary" data-action="again" style="flex:1">Play again</button>'}</div>
@@ -1798,7 +1842,7 @@ function friendsReset() {
 function friendsSignedOut() {
   if (fState.mode === 'reset') return friendsReset();
   const up = fState.mode === 'signup';
-  $app.innerHTML = `<div class="stack-lg"><div class="stack" style="gap:6px"><h1>Friends</h1><p class="muted">Add friends, send them your exact ten questions as a challenge, and compare Daily ten and Friday 50 scores.</p></div>
+  $app.innerHTML = `<div class="stack-lg"><div class="stack" style="gap:6px"><h1>Friends</h1><p class="muted">Add friends, send them your exact questions as a challenge, and compare Daily ten and Friday 50 scores.</p></div>
     <form class="panel stack" id="auth-form" novalidate>
       ${segHTML('amode', [['signin', 'Sign in'], ['signup', 'Create account']], fState.mode)}
       ${up ? `<label class="field-label" for="au-name">Username</label><input class="answer-input" id="au-name" maxlength="20" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="e.g. quizwhiz_42" value="${esc(fState.name ?? S.name.replace(/[^A-Za-z0-9_]/g, '').slice(0, 20))}">` : ''}
@@ -1884,8 +1928,8 @@ function drawFriends() {
     try { await rpc('unblock_user', { other: b.dataset.unblock }); fState.msg = 'Unblocked.'; } catch (err) { fState.err = err instanceof Offline ? 'You’re offline right now' : err.message; }
     fState.loaded = false; friends();
   }));
-  $app.querySelectorAll('[data-chal]').forEach((b) => (b.onclick = () => { const c = toPlay.find((x) => x.id === b.dataset.chal); startMix(c.seed, c.diff, c.their_score, { id: c.id, from: c.other_username }, !c.v); }));
-  $app.querySelectorAll('[data-challenge-new]').forEach((b) => (b.onclick = () => { pendingChallengeTo = friendsList.find((x) => x.user_id === b.dataset.challengeNew); startMix(); }));
+  $app.querySelectorAll('[data-chal]').forEach((b) => (b.onclick = () => { const c = toPlay.find((x) => x.id === b.dataset.chal); startMix(c.seed, c.diff, c.their_score, { id: c.id, from: c.other_username }, !c.v, c.v ? { n: c.n || 10, mask: c.cats || CH_DEFAULT.mask } : null); }));
+  $app.querySelectorAll('[data-challenge-new]').forEach((b) => (b.onclick = () => { openChallengeSetup(friendsList.find((x) => x.user_id === b.dataset.challengeNew)); }));
 }
 // Report, block or remove another player (App Store guideline 1.2)
 function playerMenu(uid, name, isFriend) {
@@ -1947,7 +1991,7 @@ function cloudAfterGame(g) {
 }
 function sendChallenge(p, g) {
   const right = g.results.filter((r) => r.correct).length;
-  enqueue('create_challenge_v', { to_user: p.user_id, seed: g.meta.seed, diff: g.meta.diff, score: g.score, correct: right, v: g.meta.v || 0 });
+  enqueue('create_challenge_v', { to_user: p.user_id, seed: g.meta.seed, diff: g.meta.diff, score: g.score, correct: right, v: g.meta.v || 0, n: (g.meta.spec || CH_DEFAULT).n, cats: (g.meta.spec || CH_DEFAULT).mask });
   (g.meta.sentTo ||= []).push(p.user_id);
 }
 async function profile() {
