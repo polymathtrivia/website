@@ -1218,14 +1218,22 @@ async function startCustom(p, label = 'Custom game') {
   } catch (e) { showError(e); }
 }
 // General knowledge: ten questions, one per category, picked from a seed so a challenge code replays the same set
-async function startMix(seed, diff, their, challenge) {
+// Challenges draw from a frozen pool (data/challenge1.json) that never changes between app versions,
+// so a seed gives every player the same ten questions on any version from 1.3 on. Never reorder or remove
+// its rows; a wrong question may only be corrected in place. Legacy codes (no "P") use the old mix pool.
+async function loadChallengePool() {
+  return DATA.ch1 ||= (async () => { const p = await fetchJSON('data/challenge1.json'); return { cats: p.cats, q: p.q.map(([c, id, d, q, a, w, f]) => ({ id, c, s: '', d, q, a, w, alt: [], f: f || '', mc: true })) }; })();
+}
+const newSeed = () => { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let x = ''; for (let i = 0; i < 6; i++) x += A[(Math.random() * A.length) | 0]; return x; };
+async function startMix(seed, diff, their, challenge, legacy) {
   showLoading('Shuffling the deck…');
   try {
-    const pool = await loadMix();
+    const CP = legacy ? null : await loadChallengePool();
+    const pool = legacy ? await loadMix() : CP.q;
     diff = diff ?? S.prefs.difficulty;
-    seed = seed || Math.random().toString(36).slice(2, 8).toUpperCase();
+    seed = seed || newSeed();
     const rnd = seeded(`mix-${seed}-${diff}`);
-    const cats = CATEGORIES.map((c) => c.id).filter((c) => !['mat', 'law', 'biz', 'fin'].includes(c) && pool.some((q) => q.c === c));
+    const cats = (legacy ? CATEGORIES.map((c) => c.id).filter((c) => !['mat', 'law', 'biz', 'fin'].includes(c)) : [...CP.cats]).filter((c) => pool.some((q) => q.c === c));
     for (let i = cats.length - 1; i > 0; i--) { const j = (rnd() * (i + 1)) | 0; [cats[i], cats[j]] = [cats[j], cats[i]]; }
     const recent = new Set(); // no per-player filtering, so a challenge replays exactly the same ten
     const round = cats.slice(0, 10).map((c) => {
@@ -1236,20 +1244,21 @@ async function startMix(seed, diff, their, challenge) {
       for (let i = o.length - 1; i > 0; i--) { const j = (rnd() * (i + 1)) | 0; [o[i], o[j]] = [o[j], o[i]]; }
       return { ...q, typed: false, options: o };
     });
-    startGame(round, { label: challenge ? `Challenge from ${challenge.from}` : pendingChallengeTo && their == null ? `Challenge for ${pendingChallengeTo.username}` : their != null ? 'Challenge' : 'General knowledge', mix: true, seed, diff, their, challenge });
+    startGame(round, { v: legacy ? 0 : 1, label: legacy && their != null ? `Challenge from ${challenge ? challenge.from : 'an older app version'} (questions may differ)` : challenge ? `Challenge from ${challenge.from}` : pendingChallengeTo && their == null ? `Challenge for ${pendingChallengeTo.username}` : their != null ? 'Challenge' : 'General knowledge', mix: true, seed, diff, their, challenge });
   } catch (e) { showError(e); }
 }
 function openChallenge() {
   sheet(`<div class="spread"><h2>Have a challenge code?</h2><button class="icon-btn" data-close-btn aria-label="Close">${I.close}</button></div>
     <p class="muted">Enter the code a friend sent you to play their exact ten questions and see who scores higher.</p>
-    <input class="answer-input" id="code-input" placeholder="e.g. 2K7Q2XM-1840" autocapitalize="characters" spellcheck="false" aria-label="Challenge code">
-    <p class="small" id="code-error" style="color:var(--bad)" hidden>That code doesn’t look right. It should look like 2K7Q2XM-1840.</p>
+    <input class="answer-input" id="code-input" placeholder="e.g. P2K7Q2XM-1840" autocapitalize="characters" spellcheck="false" aria-label="Challenge code">
+    <p class="small" id="code-error" style="color:var(--bad)" hidden>That code doesn’t look right. It should look like P2K7Q2XM-1840.</p>
     <button class="btn btn-primary btn-block" data-start="1">Play the challenge</button>`, (b) => {
     if (!b.dataset.start) return;
-    const m = document.getElementById('code-input').value.trim().toUpperCase().match(/^([1-4])([A-Z0-9]{6})-(\d+)$/);
-    if (!m) { document.getElementById('code-error').hidden = false; return; }
+    const raw = document.getElementById('code-input').value.replace(/\s/g, '').toUpperCase();
+    const m = raw.match(/^P([0-4])([A-Z0-9]{6})-(\d+)$/), old = raw.match(/^([0-4])([A-Z0-9]{1,6})-(\d+)$/);
+    if (!m && !old) { document.getElementById('code-error').hidden = false; return; }
     $sheet.innerHTML = '';
-    startMix(m[2], +m[1], +m[3]);
+    if (m) startMix(m[2], +m[1], +m[3]); else startMix(old[2], +old[1], +old[3], null, true);
   });
 }
 function openTogether() {
@@ -1467,7 +1476,7 @@ function finishGame() {
 function results() {
   const g = game, right = g.results.filter((r) => r.correct).length;
   const board = g.players ? `<section class="panel"><h3>Final scores</h3><div class="review">${[...g.players].sort((a, b) => b.score - a.score).map((p, i) => `<div class="review-item" style="display:flex;justify-content:space-between"><span>${i === 0 ? '🏆 ' : ''}${esc(p.name)}</span><span class="num"><b>${p.score.toLocaleString()}</b> <span class="muted">· ${p.right} right</span></span></div>`).join('')}</div></section>` : '';
-  const code = g.meta.seed ? `${g.meta.diff}${g.meta.seed}-${g.score}` : '';
+  const code = g.meta.seed && g.meta.v ? `P${g.meta.diff}${g.meta.seed}-${g.score}` : '';
   const vs = g.meta.their != null ? `<section class="panel"><h3>${g.score > g.meta.their ? 'You win the challenge' : g.score === g.meta.their ? 'A dead heat' : 'They beat you this time'}</h3><p class="muted">You scored ${g.score.toLocaleString()}; ${g.meta.challenge ? esc(g.meta.challenge.from) : 'they'} scored ${g.meta.their.toLocaleString()}.</p></section>` : '';
   const pals = signedIn() ? (CC.people || []).filter((p) => p.relation === 'friend') : [];
   const sendPanel = code && g.meta.their == null && !g.players && pals.length ? `<section class="panel"><h3>Send this round to a friend</h3><p class="muted small">They get your exact ten questions in their Friends tab. Works offline; it sends when you’re next online.</p><div class="chips">${pals.map((p) => `<button class="chip" data-sendto="${p.user_id}" aria-pressed="${(g.meta.sentTo || []).includes(p.user_id)}">${(g.meta.sentTo || []).includes(p.user_id) ? '✓ ' : ''}${esc(p.username)}</button>`).join('')}</div></section>` : '';
@@ -1727,7 +1736,7 @@ async function refreshCloud() {
   await flushOutbox();
   const fri = DATA.friday || jget('polymath.friday', null);
   const [people, chals, daily, friday, blocks] = await Promise.all([
-    rpc('friends_overview'), rpc('my_challenges'), rpc('friends_board', { board_kind: 'daily', board_ref: todayKey() }),
+    rpc('friends_overview'), rpc('my_challenges_v'), rpc('friends_board', { board_kind: 'daily', board_ref: todayKey() }),
     fri ? rpc('friends_board', { board_kind: 'friday', board_ref: String(fri.edition) }) : Promise.resolve(null),
     rpc('my_blocks').catch(() => [])]);
   const [me] = (await rpc('my_profile')) || [];
@@ -1875,7 +1884,7 @@ function drawFriends() {
     try { await rpc('unblock_user', { other: b.dataset.unblock }); fState.msg = 'Unblocked.'; } catch (err) { fState.err = err instanceof Offline ? 'You’re offline right now' : err.message; }
     fState.loaded = false; friends();
   }));
-  $app.querySelectorAll('[data-chal]').forEach((b) => (b.onclick = () => { const c = toPlay.find((x) => x.id === b.dataset.chal); startMix(c.seed, c.diff, c.their_score, { id: c.id, from: c.other_username }); }));
+  $app.querySelectorAll('[data-chal]').forEach((b) => (b.onclick = () => { const c = toPlay.find((x) => x.id === b.dataset.chal); startMix(c.seed, c.diff, c.their_score, { id: c.id, from: c.other_username }, !c.v); }));
   $app.querySelectorAll('[data-challenge-new]').forEach((b) => (b.onclick = () => { pendingChallengeTo = friendsList.find((x) => x.user_id === b.dataset.challengeNew); startMix(); }));
 }
 // Report, block or remove another player (App Store guideline 1.2)
@@ -1938,7 +1947,7 @@ function cloudAfterGame(g) {
 }
 function sendChallenge(p, g) {
   const right = g.results.filter((r) => r.correct).length;
-  enqueue('create_challenge', { to_user: p.user_id, seed: g.meta.seed, diff: g.meta.diff, score: g.score, correct: right });
+  enqueue('create_challenge_v', { to_user: p.user_id, seed: g.meta.seed, diff: g.meta.diff, score: g.score, correct: right, v: g.meta.v || 0 });
   (g.meta.sentTo ||= []).push(p.user_id);
 }
 async function profile() {
