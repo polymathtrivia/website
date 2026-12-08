@@ -1109,7 +1109,7 @@ async function home() {
       <div class="cat-grid">${CATEGORIES.map((c) => { const a = S.answered[c.id] || 0, k = S.correct[c.id] || 0, n = idx?.cats[c.id]?.n;
         return `<button class="cat-tile" data-topic="${c.id}"><span class="row" style="gap:10px"><span class="dot" style="--c-dot:${c.color}"></span><b>${c.name}</b></span>
         <span class="small muted">${a ? `${Math.round((k / a) * 100)}% of ${a} correct` : c.id === 'mat' ? 'Endless' : n != null ? `${n.toLocaleString()} questions` : ''}</span></button>`; }).join('')}</div>
-      ${total ? `<p class="bank-note">${total.toLocaleString()} questions in the bank, plus endless maths.</p>` : ''}<p class="bank-note" style="margin-top:-6px">Missing a subject? <a class="suggest-link" href="mailto:polymathtrivia@outlook.com?subject=Category%20suggestion&body=I%27d%20love%20to%20see%20questions%20about%3A%20">Suggest a category</a></p><div style="height:28px"></div></section>
+      ${total ? `<p class="bank-note">${total.toLocaleString()} questions in the bank, plus endless maths.</p>` : ''}<p class="bank-note" style="margin-top:-6px">Missing a subject? <a class="suggest-link" href="mailto:hello@polymathtrivia.com?subject=Category%20suggestion&body=I%27d%20love%20to%20see%20questions%20about%3A%20">Suggest a category</a></p><div style="height:28px"></div></section>
   </div>`;
   settleFlaps($app.querySelector('.gk'));
   appReady();
@@ -1801,7 +1801,7 @@ function friends() {
   }
 }
 const authErr = (err) => err instanceof Offline ? 'You’re offline. Connect to the internet and try again.'
-  : /not authorized/i.test(err.message) ? 'Password reset emails aren’t switched on yet. Email polymathtrivia@outlook.com and we’ll help.'
+  : /not authorized/i.test(err.message) ? 'Password reset emails aren’t switched on yet. Email hello@polymathtrivia.com and we’ll help.'
   : /expired|invalid/i.test(err.message) && fState.mode === 'reset' ? 'That code is wrong or has expired. Check the latest email, or send a new code.'
   : /rate limit|seconds/i.test(err.message) ? 'Please wait a minute before asking for another code.' : err.message;
 function friendsReset() {
@@ -1908,7 +1908,7 @@ function drawFriends() {
       return `<div class="review-item" style="display:flex;justify-content:space-between;align-items:center"><span class="stack" style="gap:0">${c.direction === 'incoming' ? 'From' : 'To'} ${esc(c.other_username)}<span class="small muted">${res} · ${diffName(c.diff)}</span></span><span class="num">${c.my_score?.toLocaleString() ?? '–'} <span class="muted">v ${c.played || c.direction === 'incoming' ? (c.their_score?.toLocaleString() ?? '–') : '?'}</span></span></div>`; }).join('')}</div></section>` : ''}
     <section class="stack" style="gap:10px"><h2>Your friends</h2>${friendsList.length ? `<div class="review">${friendsList.map((p) => `<div class="review-item" style="display:flex;justify-content:space-between;align-items:center"><span class="stack" style="gap:0"><b>${esc(p.username)}</b><span class="small muted">${rankTitle(p.points).title} · ${p.points.toLocaleString()} pts</span></span><span class="row" style="gap:6px"><button class="btn btn-ghost" data-challenge-new="${p.user_id}" style="min-height:40px">Challenge</button><button class="icon-btn" data-pmenu="${p.user_id}" data-pname="${esc(p.username)}" data-friend="1" aria-label="More options for ${esc(p.username)}">${I.more}</button></span></div>`).join('')}</div>` : '<p class="muted small">No friends yet. Add someone by their username above.</p>'}</section>
     ${(CC.blocks || []).length ? `<section class="stack" style="gap:10px"><h2>Blocked players</h2><p class="small muted">They can’t find you, send you friend requests or challenge you.</p><div class="review">${CC.blocks.map((p) => `<div class="review-item" style="display:flex;justify-content:space-between;align-items:center"><b>${esc(p.username)}</b><button class="btn btn-ghost" data-unblock="${p.user_id}" style="min-height:40px">Unblock</button></div>`).join('')}</div></section>` : ''}
-    <p class="small muted">See something offensive? Tap ⋯ next to a player to report or block them, or email polymathtrivia@outlook.com.</p>
+    <p class="small muted">See something offensive? Tap ⋯ next to a player to report or block them, or email hello@polymathtrivia.com.</p>
   </div>`;
   $app.querySelectorAll('[data-board]').forEach((b) => (b.onclick = () => { fState.board = b.dataset.board; drawFriends(); }));
   document.getElementById('add-friend').onsubmit = async (e) => {
