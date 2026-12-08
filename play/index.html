@@ -1130,12 +1130,14 @@ function openTopic(c) {
       <div class="stack"><span class="field-label">Difficulty</span>${segHTML('diff', DIFFS.map((d) => [d.id, d.name, d.blurb]), p.difficulty)}</div>
       <div class="stack"><span class="field-label">Answers</span>${segHTML('mode', [['mc', 'Multiple choice', 'Pick from four'], ['mixed', 'Mixed', 'Some typed'], ['type', 'Type it', '1.5× points']], p.mode)}</div>
       <div class="stack"><span class="field-label">Length</span>${segHTML('count', [[10, '10'], [20, '20'], [50, '50']], p.count)}</div>
+      <div class="stack"><span class="field-label">Timer</span>${segHTML('timed', [[1, 'Timed', 'Speed bonus'], [0, 'No timer', 'Take your time']], S.prefs.timed === false ? 0 : 1)}</div>
       <button class="btn btn-primary btn-block" data-start="1">Start</button>`, (b) => {
       if (b.dataset.sub !== undefined) { p.sub = b.dataset.sub || null; if (p.sub) p.maps = false; }
       if (b.dataset.maps) p.maps = !p.maps;
       if (b.dataset.diff) p.difficulty = +b.dataset.diff;
       if (b.dataset.mode) p.mode = b.dataset.mode;
       if (b.dataset.count) p.count = +b.dataset.count;
+      if (b.dataset.timed) { S.prefs.timed = b.dataset.timed === '1'; save(); }
       if (b.dataset.start) { $sheet.innerHTML = ''; return startCustom(p, `${cat.name}${p.sub ? `: ${p.sub}` : ''}`); }
       draw();
     });
@@ -1161,6 +1163,7 @@ function openSetup(preset) {
     <div class="stack"><span class="field-label">Difficulty</span>${segHTML('diff', DIFFS.map((d) => [d.id, d.name, d.blurb]), p.difficulty)}</div>
     <div class="stack"><span class="field-label">Answers</span>${segHTML('mode', [['mc', 'Multiple choice', 'Pick from four'], ['mixed', 'Mixed', 'Some typed'], ['type', 'Type it', '1.5× points']], p.mode)}</div>
     <div class="stack"><span class="field-label">Length</span>${segHTML('count', [[5, '5'], [10, '10'], [20, '20']], p.count)}</div>
+    <div class="stack"><span class="field-label">Timer</span>${segHTML('timed', [[1, 'Timed', 'Speed bonus'], [0, 'No timer', 'Take your time']], p.timed === false ? 0 : 1)}</div>
     <button class="btn btn-primary btn-block" data-start="1" ${p.cats.length ? '' : 'disabled'}>${p.cats.length ? 'Start game' : 'Pick at least one category'}</button>`, (b) => {
     if (b.dataset.cat) { const c = b.dataset.cat; p.cats = p.cats.includes(c) ? p.cats.filter((x) => x !== c) : [...p.cats, c]; }
     if (b.dataset.all) p.cats = p.cats.length === CATEGORIES.length ? [] : CATEGORIES.map((c) => c.id);
@@ -1168,6 +1171,7 @@ function openSetup(preset) {
     if (b.dataset.diff) p.difficulty = +b.dataset.diff;
     if (b.dataset.mode) p.mode = b.dataset.mode;
     if (b.dataset.count) p.count = +b.dataset.count;
+    if (b.dataset.timed) p.timed = b.dataset.timed === '1';
     if (b.dataset.start) { S.prefs = p; save(); $sheet.innerHTML = ''; return startCustom(p); }
     draw();
   });
@@ -1230,13 +1234,13 @@ async function loadChallengePool() {
 }
 const newSeed = () => { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let x = ''; for (let i = 0; i < 6; i++) x += A[(Math.random() * A.length) | 0]; return x; };
 // A challenge spec: how many questions and which categories (a bitmask over the frozen pool's category list).
-const CH_DEFAULT = { n: 10, mask: 8191 }; // ten questions from the 13 mainstream categories
+const CH_DEFAULT = { n: 10, mask: 8191, t: 1 }; // ten timed questions from the 13 mainstream categories
 const CH_COUNTS = [5, 10, 15, 20];
-const isDefaultSpec = (sp) => sp.n === CH_DEFAULT.n && sp.mask === CH_DEFAULT.mask;
+const isDefaultSpec = (sp) => sp.n === CH_DEFAULT.n && sp.mask === CH_DEFAULT.mask && sp.t !== 0;
 function challengeCode(meta, score) {
   if (!meta.seed || !meta.v) return '';
   const sp = meta.spec || CH_DEFAULT;
-  return isDefaultSpec(sp) ? `P${meta.diff}${meta.seed}-${score}` : `P${meta.diff}${'ABCD'[CH_COUNTS.indexOf(sp.n)]}${meta.seed}-${sp.mask.toString(36).toUpperCase()}-${score}`;
+  return isDefaultSpec(sp) ? `P${meta.diff}${meta.seed}-${score}` : `P${meta.diff}${'ABCDEFGH'[CH_COUNTS.indexOf(sp.n) + (sp.t === 0 ? 4 : 0)]}${meta.seed}-${sp.mask.toString(36).toUpperCase()}-${score}`;
 }
 async function startMix(seed, diff, their, challenge, legacy, spec) {
   showLoading('Shuffling the deck…');
@@ -1262,7 +1266,7 @@ async function startMix(seed, diff, their, challenge, legacy, spec) {
       for (let i = o.length - 1; i > 0; i--) { const j = (rnd() * (i + 1)) | 0; [o[i], o[j]] = [o[j], o[i]]; }
       round.push({ ...q, typed: false, options: o });
     }
-    startGame(round, { v: legacy ? 0 : 1, spec, label: legacy && their != null ? `Challenge from ${challenge ? challenge.from : 'an older app version'} (questions may differ)` : challenge ? `Challenge from ${challenge.from}` : pendingChallengeTo && their == null ? `Challenge for ${pendingChallengeTo.username}` : their != null ? 'Challenge' : isDefaultSpec(spec) ? 'General knowledge' : 'Custom challenge', mix: true, seed, diff, their, challenge });
+    startGame(round, { v: legacy ? 0 : 1, spec, untimed: false, label: legacy && their != null ? `Challenge from ${challenge ? challenge.from : 'an older app version'} (questions may differ)` : challenge ? `Challenge from ${challenge.from}` : pendingChallengeTo && their == null ? `Challenge for ${pendingChallengeTo.username}` : their != null ? 'Challenge' : isDefaultSpec(spec) ? 'General knowledge' : 'Custom challenge', mix: true, seed, diff, their, challenge });
   } catch (e) { showError(e); }
 }
 // Set up a challenge: categories, difficulty and number of questions. friend = the friend to send it to (or null for a code).
@@ -1285,7 +1289,7 @@ function openChallengeSetup(friend) {
       if (!p.mask) { document.getElementById('ch-error').hidden = false; return; }
       S.prefs.chMask = p.mask; S.prefs.chN = p.n; save(); $sheet.innerHTML = '';
       pendingChallengeTo = friend || null;
-      return startMix(null, Math.min(S.prefs.difficulty, 3), null, null, false, { n: p.n, mask: p.mask });
+      return startMix(null, Math.min(S.prefs.difficulty, 3), null, null, false, { n: p.n, mask: p.mask, t: 1 });
     }
     draw();
   });
@@ -1301,11 +1305,11 @@ function openChallenge() {
     if (b.dataset.make) { $sheet.innerHTML = ''; return openChallengeSetup(null); }
     if (!b.dataset.start) return;
     const raw = document.getElementById('code-input').value.replace(/\s/g, '').toUpperCase();
-    const m = raw.match(/^P([0-4])([A-Z0-9]{6})-(\d+)$/), m2 = raw.match(/^P([0-4])([A-D])([A-Z0-9]{6})-([0-9A-Z]{1,4})-(\d+)$/), old = raw.match(/^([0-4])([A-Z0-9]{1,6})-(\d+)$/);
+    const m = raw.match(/^P([0-4])([A-Z0-9]{6})-(\d+)$/), m2 = raw.match(/^P([0-4])([A-H])([A-Z0-9]{6})-([0-9A-Z]{1,4})-(\d+)$/), old = raw.match(/^([0-4])([A-Z0-9]{1,6})-(\d+)$/);
     if (!m && !m2 && !old) { document.getElementById('code-error').hidden = false; return; }
     $sheet.innerHTML = '';
     if (m) startMix(m[2], +m[1], +m[3]);
-    else if (m2) startMix(m2[3], +m2[1], +m2[5], null, false, { n: CH_COUNTS['ABCD'.indexOf(m2[2])], mask: parseInt(m2[4], 36) || CH_DEFAULT.mask });
+    else if (m2) startMix(m2[3], +m2[1], +m2[5], null, false, { n: CH_COUNTS['ABCDEFGH'.indexOf(m2[2]) % 4], mask: parseInt(m2[4], 36) || CH_DEFAULT.mask, t: 'ABCDEFGH'.indexOf(m2[2]) >= 4 ? 0 : 1 });
     else startMix(old[2], +old[1], +old[3], null, true);
   });
 }
@@ -1340,7 +1344,7 @@ async function startTogether(players, per) {
     const cats = CATEGORIES.map((c) => c.id).filter((c) => !['mat', 'law', 'biz', 'fin'].includes(c));
     const n = players.length * per;
     const round = shuffle(buildRound(pool, { cats, difficulty: S.prefs.difficulty, count: n * 3, mode: 'mc', recent: S.recent })).slice(0, n);
-    startGame(round, { label: 'Play together', players });
+    startGame(round, { label: 'Play together', players, untimed: false });
   } catch (e) { showError(e); }
 }
 function startMisses() {
@@ -1397,6 +1401,7 @@ async function startGame(qs, meta) {
   try {
     if (qs.some((q) => q.k)) { if (view !== 'loading') showLoading('Loading pictures…'); qs = await ensureMedia(qs); }
     if (!qs.length) throw new Error('No questions matched those settings');
+    if (meta.untimed == null) meta.untimed = S.prefs.timed === false;
     game = { qs, i: 0, score: 0, streak: 0, best: 0, results: [], meta, answered: false, clue: 1, ready: false };
     if (meta.players) game.players = meta.players.map((name) => ({ name, score: 0, right: 0 }));
     go('game');
@@ -1427,7 +1432,7 @@ function gameView() {
       ${g.qs.length <= 30 ? `<div class="progress" aria-label="Question ${g.i + 1} of ${g.qs.length}">${prog}</div>` : `<div class="meter" style="flex:1;height:5px" aria-label="Question ${g.i + 1} of ${g.qs.length}"><i style="width:${Math.round(((g.i + 1) / g.qs.length) * 100)}%;background:var(--ink)"></i></div>`}<span class="score-pill" id="score">${g.score.toLocaleString()}</span></div>
     <div class="qcard"><div class="qmeta"><span class="tag"><span class="dot" style="background:${c.color}"></span>${c.name}${q.s && q.s !== 'Classic' && q.s !== 'General' && q.s !== c.name ? ` · ${esc(q.s)}` : ''}</span><span class="tag">${diffName(q.d)}</span>${g.streak >= 2 ? `<span class="tag" style="color:var(--accent)">${g.streak} in a row</span>` : ''}${g.qs.length > 30 ? `<span class="tag num">${g.i + 1} / ${g.qs.length}</span>` : ''}</div>
       <p class="question">${esc(q.q)}</p>${media}
-      <div class="timer" id="timer"><i id="timer-bar"></i></div>
+      ${g.meta.untimed ? '' : '<div class="timer" id="timer"><i id="timer-bar"></i></div>'}
       ${q.k === 'click' || q.k === 'order' ? '' : q.k === 'whoami'
         ? `<form id="type-form" class="stack" autocomplete="off"><input class="answer-input" id="answer-input" placeholder="Type who you think it is" aria-label="Your answer" autocapitalize="words" spellcheck="false"><div class="row"><button class="btn btn-ghost" type="button" data-action="pass" style="flex:1">I don’t know</button><button class="btn btn-primary" type="submit" style="flex:1">Submit</button></div></form><div class="options" id="who-opts" hidden>${q.options.map((o, k) => `<button class="opt" data-opt="${k}"><kbd>${k + 1}</kbd><span>${esc(o)}</span></button>`).join('')}</div>`
         : q.typed
@@ -1440,6 +1445,7 @@ function gameView() {
     g.map = worldMap(document.getElementById('map'), DATA.world, q.k === 'locate' ? { focus: q.m, highlight: q.m } : { onPick: (iso) => !g.answered && answer(iso, limit) });
   }
   if (q.typed || q.k === 'whoami') { const input = document.getElementById('answer-input'); if (!q.k) input.focus(); document.getElementById('type-form').onsubmit = (e) => { e.preventDefault(); if (!g.answered && input.value.trim()) answer(input.value, limit); }; }
+  if (g.meta.untimed) { g.secondsLeft = 0; return; } // no timer: no countdown and no speed bonus
   const start = performance.now(), bar = document.getElementById('timer-bar'), timer = document.getElementById('timer');
   const step = (now) => {
     if (view !== 'game' || g.answered) return;
@@ -1493,7 +1499,7 @@ function answer(input, limit) {
   else { document.getElementById('answer-input').disabled = true; $app.querySelector('#type-form .row').hidden = true; }
   const last = g.i === g.qs.length - 1;
   const verdict = q.k === 'order' ? (correct ? `Perfect order  +${pts}` : `${Math.round(frac * q.o.length)} of ${q.o.length} in place${pts ? `  +${pts}` : ''}`)
-    : input === null ? (q.typed && g.secondsLeft > 0 ? 'Passed' : 'Out of time') : correct ? `Correct  +${pts}` : 'Not quite';
+    : input === null ? ((q.typed || q.k === 'whoami') && (g.secondsLeft > 0 || g.meta.untimed) ? 'Passed' : 'Out of time') : correct ? `Correct  +${pts}` : 'Not quite';
   document.getElementById('after').innerHTML = `<div class="reveal" aria-live="polite"><span class="verdict ${correct ? 'good' : 'bad'}">${verdict}</span>
     ${q.k === 'order' ? '' : q.typed || q.k === 'whoami' || !correct ? (q.a.length <= 22 ? flapHTML(q.a) : `<p class="verdict" style="font-size:1.1rem">${esc(q.a)}</p>`) : ''}
     ${q.k === 'click' && input && !correct ? `<span class="small muted">You tapped ${esc(given)}.</span>` : ''}
@@ -1932,7 +1938,7 @@ function drawFriends() {
     try { await rpc('unblock_user', { other: b.dataset.unblock }); fState.msg = 'Unblocked.'; } catch (err) { fState.err = err instanceof Offline ? 'You’re offline right now' : err.message; }
     fState.loaded = false; friends();
   }));
-  $app.querySelectorAll('[data-chal]').forEach((b) => (b.onclick = () => { const c = toPlay.find((x) => x.id === b.dataset.chal); startMix(c.seed, c.diff, c.their_score, { id: c.id, from: c.other_username }, !c.v, c.v ? { n: c.n || 10, mask: c.cats || CH_DEFAULT.mask } : null); }));
+  $app.querySelectorAll('[data-chal]').forEach((b) => (b.onclick = () => { const c = toPlay.find((x) => x.id === b.dataset.chal); startMix(c.seed, c.diff, c.their_score, { id: c.id, from: c.other_username }, !c.v, c.v ? { n: c.n || 10, mask: c.cats || CH_DEFAULT.mask, t: c.timed === false ? 0 : 1 } : null); }));
   $app.querySelectorAll('[data-challenge-new]').forEach((b) => (b.onclick = () => { openChallengeSetup(friendsList.find((x) => x.user_id === b.dataset.challengeNew)); }));
 }
 // Report, block or remove another player (App Store guideline 1.2)
