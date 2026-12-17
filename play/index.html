@@ -1741,9 +1741,11 @@ async function signIn(email, password) {
   takeSession(await cloudFetch('/auth/v1/token?grant_type=password', { email, password }));
   await afterSignIn();
 }
+// The account's points live in the cloud too: a phone or browser that has fewer takes the account's total.
+function adoptCloudPoints(p) { if (typeof p === 'number' && p > S.points) { S.points = p; save(); if (view === 'home' || view === 'profile') render(); } }
 async function afterSignIn() {
   const [p] = (await rpc('my_profile')) || [];
-  if (p) { AUTH.username = p.username; saveAuth(); }
+  if (p) { AUTH.username = p.username; saveAuth(); adoptCloudPoints(p.points); }
   else { const pending = jget('polymath.pendingName', null); if (pending) { try { await claimUsername(pending); } catch {} } }
   jset('polymath.pendingName', null);
   queuePoints(); flushOutbox();
@@ -1794,7 +1796,7 @@ async function refreshCloud() {
     fri ? rpc('friends_board', { board_kind: 'friday', board_ref: String(fri.edition) }) : Promise.resolve(null),
     rpc('my_blocks').catch(() => [])]);
   const [me] = (await rpc('my_profile')) || [];
-  if (me) { AUTH.username = me.username; saveAuth(); }
+  if (me) { AUTH.username = me.username; saveAuth(); adoptCloudPoints(me.points); }
   CC = { people, chals, daily, friday, blocks, fridayWeek: fri?.week, day: todayKey(), at: Date.now() }; saveCC();
 }
 
@@ -2076,6 +2078,7 @@ document.addEventListener('keydown', (e) => {
 });
 render();
 flushOutbox();
+if (signedIn()) rpc('my_profile').then((r) => { if (r && r[0]) adoptCloudPoints(r[0].points); }).catch(() => {});
 })();
 </script>
 
