@@ -167,6 +167,8 @@ p { margin: 0; }
 .outline-box path { fill: var(--accent); stroke: none; }
 .flag-box { display: grid; place-items: center; padding: 18px; background: var(--ocean); border-radius: var(--r-md); }
 .flag-box img.portrait { max-height: 240px; border-radius: 10px; }
+.share-preview { margin: 0; padding: 12px 14px; border-radius: var(--r-md); background: var(--ocean); font: inherit; font-size: .95rem; white-space: pre-wrap; }
+.emoji-riddle { display: grid; place-items: center; padding: 22px 12px; background: var(--ocean); border-radius: var(--r-md); font-size: clamp(2.6rem, 13vw, 4.2rem); line-height: 1.15; letter-spacing: .08em; text-align: center; word-break: break-word; }
 .flag-box img { max-height: 180px; max-width: 100%; border-radius: 4px; box-shadow: 0 0 0 1px rgba(255,255,255,.08); }
 
 [hidden] { display: none !important; }
@@ -1095,7 +1097,7 @@ async function home() {
       <span class="small muted">${r.next ? `${(r.next - S.points).toLocaleString()} points to ${r.nextTitle}` : 'Top rank reached'}</span></section>
     <section class="stack" style="gap:12px">
       <button class="daily gk" data-action="mix">${flapHTML('General knowledge')}<span class="spread" style="align-items:center"><span class="stack" style="gap:2px"><b>Ten questions from every category</b><span class="small muted">${diffName(S.prefs.difficulty)} · ${S.prefs.mode === 'mc' ? 'multiple choice' : S.prefs.mode === 'type' ? 'typed answers' : 'mixed answers'}. Change in Custom game.</span></span><span class="btn btn-primary" style="min-height:44px;padding:0 18px;flex:none">Play</span></span></button>
-      ${card('daily', daily ? `Daily ten: ${daily.score.toLocaleString()} pts` : 'Daily ten', daily ? `${daily.correct}/10 correct. New set tomorrow.` : 'Same ten for everyone today, from easy to tricky.', daily ? '' : 'Play', `${daily ? 'disabled' : ''} style="border-color:var(--line)"`)}
+      ${card('daily', daily ? `Daily ten: ${daily.score.toLocaleString()} pts` : 'Daily ten', daily ? `${daily.correct}/10 correct. New set tomorrow.` : 'Same ten for everyone today, from easy to tricky.', daily ? 'Share' : 'Play', 'style="border-color:var(--line)"')}
       ${fri ? card('friday', friDone ? `Friday 50: ${friDone.correct}/50` : 'Friday 50', friDone ? `${friDone.score.toLocaleString()} pts. Next edition Friday morning.` : `Have you been paying attention? News, numbers, words and more from ${esc(fri.week)}.`, friDone ? 'Again' : 'Play', 'style="border-color:var(--line)"') : ''}
     </section>
     ${idx?.modes ? `<section class="stack"><div class="section-head"><h2>Special rounds</h2></div>
@@ -1366,6 +1368,9 @@ const SPECIAL = {
   portrait: { name: 'Famous faces', blurb: 'Who is this? Rulers, scientists, artists and explorers.', test: (q) => q.k === 'portrait', s: 'Portraits' },
   paintings: { name: 'Art gallery', blurb: 'Who painted it, when, and what is it called?', test: (q) => q.k === 'image' && q.m.startsWith('paintings:'), s: 'Art' },
   hflags: { name: 'Historical flags', blurb: 'Flags of empires, kingdoms and states that no longer exist.', test: (q) => q.k === 'image' && q.m.startsWith('hflags:'), s: 'Historical flags' },
+  logos: { name: 'Logo quiz', blurb: 'Name the brand from its logo: cars, apps, airlines, sportswear and more.', test: (q) => q.k === 'image' && q.m.startsWith('logos:'), s: 'Logos' },
+  emoji: { name: 'Emoji riddles', blurb: 'Films, songs, books and phrases told only in emoji.', test: (q) => q.k === 'emoji', s: 'Emoji riddles' },
+  langid: { name: 'Which language?', blurb: 'A few words from somewhere in the world. Name the language.', test: (q) => q.id.startsWith('lang-'), s: 'Which language?' },
   whoami: { name: 'Who am I?', blurb: 'Five clues, hardest first. Guess early for more points.', test: (q) => q.k === 'whoami', s: 'Who am I' },
   order: { name: 'Put it in order', blurb: 'Planets, PMs, battles, album releases and more.', test: (q) => q.k === 'order', s: 'Order it' },
 };
@@ -1426,6 +1431,7 @@ function gameView() {
     : q.k === 'flag' ? `<div class="flag-box"><img alt="A national flag" src="${DATA.flags[q.m]}"></div>`
     : q.k === 'portrait' ? `<div class="flag-box"><img class="portrait" alt="Portrait of a historical figure" src="${DATA.portraits[q.m]}"></div>`
     : q.k === 'image' ? `<div class="flag-box"><img class="portrait" alt="A picture for this question" src="${DATA.img[q.m.split(':')[0]][q.m.split(':')[1]]}"></div>`
+    : q.k === 'emoji' ? `<div class="emoji-riddle" role="img" aria-label="Emoji clue">${esc(q.m)}</div>`
     : q.k === 'whoami' ? `<ol class="clues" id="clues"></ol><button class="btn btn-ghost btn-block" data-action="clue" id="clue-btn">Show another clue</button>`
     : q.k === 'order' ? `<div class="order-picked" id="picked"></div><div class="chips" id="pool"></div><div class="row"><button class="btn btn-ghost" data-action="order-reset" style="flex:1">Start over</button><button class="btn btn-primary" data-action="order-check" id="order-check" style="flex:1" disabled>Check order</button></div>` : '';
   $app.innerHTML = `<div class="topbar"><button class="icon-btn" data-action="quit" aria-label="Quit game">${I.close}</button>
@@ -1511,6 +1517,21 @@ function answer(input, limit) {
   document.getElementById('after').scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'nearest' });
 }
 function nextQuestion() { if (game.i < game.qs.length - 1) { game.i++; game.ready = false; gameView(); window.scrollTo(0, 0); } else finishGame(); }
+// Share a Daily ten score: a row of squares, never the questions or answers.
+function dailyShareText(day = todayKey()) {
+  const r = S.daily[day]; if (!r) return '';
+  const date = new Date(day + 'T12:00:00').toLocaleDateString('en-AU', { day: 'numeric', month: 'short' });
+  const grid = r.grid ? [...r.grid].map((x) => (x === '1' ? '🟩' : '🟥')).join('') : '';
+  return `Polymath Trivia · Daily ten · ${date}\n${grid ? grid + '\n' : ''}${r.correct}/10 · ${r.score.toLocaleString()} pts\nPlay today’s ten: https://polymathtrivia.com/play/`;
+}
+async function shareScore(text, btn) {
+  const C = window.Capacitor, done = (msg) => { if (btn) { const t = btn.textContent; btn.textContent = msg; setTimeout(() => { btn.textContent = t; }, 2200); } };
+  try {
+    if (C?.Plugins?.Share?.share) { await C.Plugins.Share.share({ text, dialogTitle: 'Share your score' }); return; }
+    if (navigator.share) { await navigator.share({ text }); return; }
+  } catch (e) { if (e && (e.name === 'AbortError' || /cancel/i.test(e.message || ''))) return; }
+  try { await navigator.clipboard.writeText(text); done('Copied. Paste it anywhere'); } catch { done('Couldn’t share'); }
+}
 function finishGame() {
   const g = game;
   S.points += g.score; S.games += 1; S.bestStreak = Math.max(S.bestStreak, g.best);
@@ -1521,7 +1542,7 @@ function finishGame() {
   let misses = S.misses || [];
   g.results.forEach(({ q, correct }) => { misses = misses.filter((x) => x.id !== q.id); if (!correct && q.c !== 'mat' && !String(q.id).startsWith('fri-')) misses.unshift(keep(q)); });
   S.misses = misses.slice(0, 300);
-  if (g.meta.daily) S.daily[todayKey()] = { score: g.score, correct: g.results.filter((r) => r.correct).length };
+  if (g.meta.daily) S.daily[todayKey()] = { score: g.score, correct: g.results.filter((r) => r.correct).length, grid: g.results.map((r) => (r.correct ? 1 : 0)).join('') };
   if (g.meta.friday) { const prev = S.friday[g.meta.friday]; const now = { score: g.score, correct: g.results.filter((r) => r.correct).length }; if (!prev || now.score > prev.score) S.friday[g.meta.friday] = now; }
   save();
   try { cloudAfterGame(g); } catch {}
@@ -1538,9 +1559,10 @@ function results() {
   $app.innerHTML = `<div class="stack-lg">${board}${vs}<div class="stack" style="gap:8px;padding-top:12px"><span class="muted">${esc(g.meta.label)} finished</span><span class="big-score">${g.score.toLocaleString()}</span><span class="muted">points added to your total</span></div>
     <div class="facts"><div class="fact"><b>${right}/${g.qs.length}</b><span class="small muted">Correct</span></div><div class="fact"><b>${g.best}</b><span class="small muted">Best streak</span></div><div class="fact"><b>${Math.round((right / g.qs.length) * 100)}%</b><span class="small muted">Accuracy</span></div></div>
     <div class="row"><button class="btn btn-ghost" data-go="home" style="flex:1">Home</button>${g.meta.daily || g.meta.friday ? '' : '<button class="btn btn-primary" data-action="again" style="flex:1">Play again</button>'}</div>
+    ${g.meta.daily ? `<section class="panel"><h3>Share your score</h3><p class="muted small">Shows your score and a row of green (right) and red (wrong) squares. No questions or answers, so no spoilers.</p><pre class="share-preview">${esc(dailyShareText())}</pre><button class="btn btn-primary" data-action="share-daily">Share</button></section>` : ''}
     ${sendPanel}${share}
     <section class="stack"><h2>Review</h2><div class="review">${g.results.map((r) => `<div class="review-item"><span class="mark ${r.correct ? 'ok' : 'no'}">${r.correct ? '✓' : '✕'}</span><div class="stack" style="gap:4px;min-width:0">
-      <span>${esc(r.q.k && r.q.k !== 'order' && r.q.k !== 'whoami' ? `${r.q.q.replace('this', 'the')} (${r.q.s})` : r.q.k === 'whoami' ? `Who am I? ${r.q.h[0]}` : r.q.q)}</span><span class="small"><b>${esc(r.q.a)}</b>${!r.correct && r.given ? `<span class="muted"> · you said ${esc(r.given)}</span>` : ''}</span></div></div>`).join('')}</div></section></div>`;
+      <span>${esc(r.q.k === 'emoji' ? `${r.q.m}  ${r.q.q}` : r.q.k && r.q.k !== 'order' && r.q.k !== 'whoami' ? `${r.q.q.replace('this', 'the')} (${r.q.s})` : r.q.k === 'whoami' ? `Who am I? ${r.q.h[0]}` : r.q.q)}</span><span class="small"><b>${esc(r.q.a)}</b>${!r.correct && r.given ? `<span class="muted"> · you said ${esc(r.given)}</span>` : ''}</span></div></div>`).join('')}</div></section></div>`;
 }
 
 // ── Name-them-all lists ──
@@ -2046,6 +2068,8 @@ document.addEventListener('click', (e) => {
   if (a === 'mix') startMix();
   if (a === 'friday') startFriday();
   if (a === 'maths') startMaths();
+  if (a === 'share-daily') return void shareScore(dailyShareText(), b.querySelector('.btn') || b);
+  if (a === 'daily' && S.daily[todayKey()]) return void shareScore(dailyShareText(), b.querySelector('.btn') || b);
   if (a === 'daily') { showLoading('Fetching today’s questions…'); dailyRound().then((r) => startGame(r, { label: 'Daily ten', daily: true })).catch(showError); }
   if (a === 'next') nextQuestion();
   if (a === 'ready') { game.ready = true; gameView(); }

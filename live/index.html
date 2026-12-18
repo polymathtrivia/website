@@ -110,6 +110,15 @@ label { font-weight: 700; font-size: .9rem; }
 .verdict-ok { color: var(--good); } .verdict-no { color: var(--bad); }
 .pill { padding: 6px 14px; border-radius: 999px; background: var(--glass-strong); border: 1px solid var(--line); font-weight: 700; }
 .conn { position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%); padding: 8px 16px; border-radius: 999px; background: var(--bad); color: #fff; font-weight: 700; font-size: .85rem; z-index: 5; }
+.btn-sm { min-height: 40px; padding: 0 16px; font-size: .9rem; }
+.qbox img.logo { max-height: 26vh; max-width: 40vw; border-radius: 22px; box-shadow: var(--shadow); background: #fff; }
+.emoji-big { font-size: clamp(3.5rem, 10vw, 9rem); line-height: 1.1; letter-spacing: .08em; }
+.emoji-big.small { font-size: clamp(2.5rem, 6vw, 5rem); }
+.mini-board { display: flex; gap: 22px; flex-wrap: wrap; font-size: clamp(1rem, 1.5vw, 1.4rem); }
+.paused-banner { text-align: center; font-weight: 800; font-size: clamp(1.1rem, 2vw, 1.8rem); padding: 12px; border-radius: 18px; background: var(--glass-strong); border: 1px solid var(--line); }
+.overlay { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; background: rgba(8,6,20,.6); padding: 20px; }
+.overlay .menu { width: min(520px, 100%); background: var(--bg); }
+.leave { font-weight: 700; font-size: .85rem; color: var(--muted); padding: 6px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--glass-strong); }
 @media (max-width: 760px) { .lobby { grid-template-columns: 1fr; } .answers { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 </style>
@@ -134,13 +143,31 @@ const CATS = [
 ];
 const CAT = Object.fromEntries(CATS.map(([id, name, color]) => [id, { name, color }]));
 CAT.news = { name: 'News', color: '#6B5BFF' }; CAT.flag = { name: 'Flags', color: '#3DB56B' };
+const SPECIALS = { flags: 'Flags', logos: 'Logo quiz', emoji: 'Emoji riddles', langid: 'Which language?', friday: 'Friday 50' };
 const SHAPES = ['▲', '◆', '●', '■'];
+const AUTO = { reveal: 7000, board: 6000, boardEvery: 5 }; // auto pace: answer shown 7 s, leaderboard every 5 questions for 6 s
 const $app = document.getElementById('app'), $conn = document.getElementById('conn');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
-const store = { get(k, d) { try { return JSON.parse(sessionStorage.getItem(k)) ?? d; } catch { return d; } }, set(k, v) { try { sessionStorage.setItem(k, JSON.stringify(v)); } catch {} } };
+// localStorage so a phone that reloads the page (or iOS that discards the tab) can rejoin; sessionStorage as a fallback
+// (test mode keeps it per tab, so several players can share one browser)
+const ST = () => (LOCAL ? sessionStorage : localStorage);
+const store = {
+  get(k, d) { try { return JSON.parse(ST().getItem(k) ?? sessionStorage.getItem(k)) ?? d; } catch { return d; } },
+  set(k, v) { const s = JSON.stringify(v); try { ST().setItem(k, s); } catch { try { sessionStorage.setItem(k, s); } catch {} } },
+};
 const uid = () => Math.random().toString(36).slice(2, 10);
 const joinBase = location.origin + location.pathname;
+const ordinal = (n) => { const s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); };
+
+// Keep the screen awake while a game is on (TVs and phones dozing off was a cause of drop-outs).
+let wake = null;
+async function keepAwake(on) {
+  try {
+    if (on && !wake && navigator.wakeLock) { wake = await navigator.wakeLock.request('screen'); wake.addEventListener('release', () => { wake = null; }); }
+    if (!on && wake) { await wake.release(); wake = null; }
+  } catch {}
+}
 
 // ── Realtime: a minimal Supabase Realtime (Phoenix) client — broadcast only, no data is stored ──
 function connectRoom(code, onMessage, onStatus) {
@@ -149,19 +176,24 @@ function connectRoom(code, onMessage, onStatus) {
     const bc = new BroadcastChannel('polymath-live-' + code);
     bc.onmessage = (e) => onMessage(e.data.event, e.data.payload);
     setTimeout(() => onStatus('joined'), 0);
-    return { send: (event, payload) => bc.postMessage({ event, payload }), close: () => bc.close() };
+    return { send: (event, payload) => bc.postMessage({ event, payload }), close: () => bc.close(), check() {} };
   }
-  let ws, ref = 0, joinRef = null, hb = null, closed = false, joined = false, queue = [], retry = 0;
+  let ws, ref = 0, joinRef = null, hb = null, closed = false, joined = false, queue = [], retry = 0, lastIn = Date.now(), retryTimer = null;
   const raw = (obj) => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(obj)); };
+  const restart = () => { try { ws.onclose = null; ws.close(); } catch {} onClose(); };
   const open = () => {
+    clearTimeout(retryTimer);
     ws = new WebSocket(SUPABASE_URL.replace('https', 'wss') + '/realtime/v1/websocket?apikey=' + SUPABASE_KEY + '&vsn=1.0.0');
-    ws.binaryType = 'arraybuffer';
+    ws.binaryType = 'arraybuffer'; lastIn = Date.now();
     ws.onopen = () => {
       joinRef = String(++ref);
       raw({ topic, event: 'phx_join', ref: joinRef, join_ref: joinRef, payload: { config: { broadcast: { ack: false, self: false }, presence: { key: '', enabled: false }, postgres_changes: [], private: false }, access_token: SUPABASE_KEY } });
-      hb = setInterval(() => raw({ topic: 'phoenix', event: 'heartbeat', payload: {}, ref: String(++ref) }), 25000);
+      clearInterval(hb);
+      // heartbeat every 15 s; a socket that has heard nothing for 40 s is dead (phones often keep a zombie socket after sleep)
+      hb = setInterval(() => { if (Date.now() - lastIn > 40000) return restart(); raw({ topic: 'phoenix', event: 'heartbeat', payload: {}, ref: String(++ref) }); }, 15000);
     };
     ws.onmessage = (e) => {
+      lastIn = Date.now();
       let msg;
       if (typeof e.data === 'string') msg = JSON.parse(e.data);
       else { // binary broadcast frame: [kind, topicLen, eventLen, topic, event, json]
@@ -175,58 +207,84 @@ function connectRoom(code, onMessage, onStatus) {
       } else if (msg.event === 'broadcast') {
         const p = msg.payload || {};
         onMessage(p.event, p.payload);
-      } else if (msg.event === 'phx_error' || msg.event === 'phx_close') { ws.close(); }
+      } else if (msg.event === 'phx_error' || msg.event === 'phx_close') restart();
     };
-    ws.onclose = () => {
-      clearInterval(hb); joined = false;
-      if (closed) return;
-      onStatus('reconnecting');
-      setTimeout(open, Math.min(8000, 500 * 2 ** retry++));
-    };
+    ws.onclose = onClose;
     ws.onerror = () => {};
   };
+  function onClose() {
+    clearInterval(hb); joined = false;
+    if (closed) return;
+    onStatus('reconnecting');
+    clearTimeout(retryTimer); retryTimer = setTimeout(open, Math.min(5000, 400 * 2 ** retry++));
+  }
   open();
+  // coming back to the tab: reconnect at once if the socket is gone or has gone quiet
+  const onVisible = () => { if (!document.hidden && !closed && (!ws || ws.readyState > 1 || Date.now() - lastIn > 20000)) { retry = 0; restart(); } };
+  document.addEventListener('visibilitychange', onVisible);
+  window.addEventListener('online', onVisible);
   return {
     send(event, payload) {
       const m = { topic, event: 'broadcast', ref: String(++ref), join_ref: joinRef, payload: { type: 'broadcast', event, payload } };
-      if (joined) raw(m); else queue.push(m);
+      if (joined) raw(m); else { queue.push(m); if (queue.length > 50) queue.shift(); }
     },
-    close() { closed = true; clearInterval(hb); try { ws.close(); } catch {} },
+    close() { closed = true; clearInterval(hb); clearTimeout(retryTimer); document.removeEventListener('visibilitychange', onVisible); window.removeEventListener('online', onVisible); try { ws.close(); } catch {} },
   };
 }
 function setConn(status) { $conn.hidden = status === 'joined'; $conn.textContent = status === 'error' ? 'Connection problem' : 'Reconnecting…'; }
 
 // ── Question data ──
-let DATA = null, FLAGS = null;
+// questions.json rows: [category, difficulty, question, answer, [3 wrong], fact, media]
+// media: 'logos:<id>' (picture), 'emoji:<emoji>' (shown big), 'lang' (a Which language? question)
+let DATA = null, FLAGS = null, LOGOS = null;
 const fetchJSON = (u) => fetch(u).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
 async function loadQuestions() { return DATA ||= await fetchJSON('data/questions.json'); }
 async function loadFlags() { return FLAGS ||= await fetchJSON('data/flags.json'); }
+async function loadLogos() { return LOGOS ||= await fetchJSON('data/img-logos.json'); }
 async function loadFriday() { try { return await fetchJSON('https://polymathtrivia.github.io/polymath-friday/friday.json?t=' + Date.now()); } catch { return null; } }
 const toQ = (c, q, a, w, f, img) => { const opts = shuffle([a, ...w].slice(0, 4)); return { c, q, opts, correct: opts.indexOf(a), a, f: f || '', img }; };
+const isMedia = (r, kind) => typeof r[6] === 'string' && r[6].startsWith(kind);
 async function buildQuiz(cfg) {
   if (cfg.quiz === 'flags') {
     const fl = await loadFlags(), isos = shuffle(Object.keys(fl)).slice(0, cfg.count);
     return isos.map((iso) => { const [n, reg] = fl[iso]; const near = shuffle(Object.keys(fl).filter((k) => k !== iso && fl[k][1] === reg)); const pool = near.length >= 3 ? near : shuffle(Object.keys(fl).filter((k) => k !== iso));
-      return toQ('flag', 'Which country’s flag is this?', n, pool.slice(0, 3).map((k) => fl[k][0]), `Region: ${reg}.`, iso); });
+      return toQ('flag', 'Which country’s flag is this?', n, pool.slice(0, 3).map((k) => fl[k][0]), `Region: ${reg}.`, 'flag:' + iso); });
   }
   if (cfg.quiz === 'friday') {
     const fri = await loadFriday(); if (!fri) throw new Error('The Friday 50 isn’t available right now');
     return shuffle(fri.questions.filter((q) => q.w?.length >= 3)).slice(0, cfg.count).map((q) => toQ(CAT[q.c] ? q.c : 'news', q.q, q.a, q.w, q.f));
   }
   const all = await loadQuestions();
+  if (all.some((r) => isMedia(r, 'logos:'))) await loadLogos().catch(() => {});
+  const fromRow = ([c, , q, a, w, f, m]) => toQ(c, q, a, w, f, m);
+  if (['logos', 'emoji', 'langid'].includes(cfg.quiz)) {
+    const kind = { logos: 'logos:', emoji: 'emoji:', langid: 'lang' }[cfg.quiz];
+    const pool = all.filter((r) => isMedia(r, kind) && (kind !== 'logos:' || LOGOS?.[r[6].slice(6)]));
+    const rank = (r) => Math.abs(r[1] - cfg.diff) * 10 + Math.random() * 12; // near the chosen level, with some spread
+    return shuffle(pool.sort((x, y) => rank(x) - rank(y)).slice(0, cfg.count)).map(fromRow);
+  }
   const cats = cfg.quiz === 'mix' ? CATS.map(([id]) => id).filter((id) => !['law', 'biz', 'fin'].includes(id)) : [cfg.quiz];
+  const usable = (r) => !isMedia(r, 'lang') && (!isMedia(r, 'logos:') || LOGOS?.[r[6].slice(6)]);
   const pick = [];
   for (let i = 0; i < cfg.count; i++) {
     const c = cats[i % cats.length];
-    let pool = all.filter((r) => r[0] === c && r[1] === cfg.diff && !pick.includes(r));
-    if (!pool.length) pool = all.filter((r) => r[0] === c && !pick.includes(r));
-    pick.push(pool[(Math.random() * pool.length) | 0]);
+    let pool = all.filter((r) => r[0] === c && r[1] === cfg.diff && usable(r) && !pick.includes(r));
+    if (!pool.length) pool = all.filter((r) => r[0] === c && usable(r) && !pick.includes(r));
+    if (pool.length) pick.push(pool[(Math.random() * pool.length) | 0]);
   }
-  return shuffle(pick).map(([c, , q, a, w, f]) => toQ(c, q, a, w, f));
+  return shuffle(pick).map(fromRow);
+}
+function mediaHTML(q, small) {
+  if (!q.img) return '';
+  if (q.img.startsWith('flag:') && FLAGS?.[q.img.slice(5)]) return `<img class="flag" src="${FLAGS[q.img.slice(5)][2]}" alt="A national flag"${small ? ' style="max-height:22vh"' : ''}>`;
+  if (q.img.startsWith('logos:') && LOGOS?.[q.img.slice(6)]) return `<img class="logo" src="${LOGOS[q.img.slice(6)]}" alt="A brand logo"${small ? ' style="max-height:22vh"' : ''}>`;
+  if (q.img.startsWith('emoji:')) return `<div class="emoji-big${small ? ' small' : ''}" role="img" aria-label="Emoji clue">${esc(q.img.slice(6))}</div>`;
+  return '';
 }
 
 // ── Landing ──
 function landing(msg) {
+  keepAwake(false);
   document.body.classList.remove('tv'); document.documentElement.removeAttribute('data-theme');
   const code = (params.get('code') || '').replace(/\D/g, '').slice(0, 6);
   const me = store.get('pl.me', {});
@@ -244,7 +302,7 @@ function landing(msg) {
       <button class="btn btn-ghost btn-block" id="host">Host on this screen</button></div>
     <a class="glass stack" href="../play/" style="text-decoration:none;color:inherit"><h2>Not all in one room?</h2><p class="muted small" style="margin:0">Play solo, or challenge friends anywhere with a challenge code. Open the full game &rarr;</p></a>
     <p class="muted small" style="text-align:center">Questions from <a href="../" style="color:inherit">Polymath Trivia</a>. Names are only shared with the game, never stored.</p>`;
-  document.getElementById('host').onclick = hostSetup;
+  document.getElementById('host').onclick = () => hostSetup();
   const f = document.getElementById('join');
   if (code) document.getElementById('name').focus();
   f.onsubmit = (e) => {
@@ -259,49 +317,71 @@ function landing(msg) {
 
 // ── Host ──
 let H = null; // host state
-function hostSetup() {
+const quizName = (q) => q === 'mix' ? 'General knowledge' : SPECIALS[q] || CAT[q]?.name || q;
+// keep: an open room whose players stay while the host picks a different quiz
+function hostSetup(keep) {
+  keepAwake(false);
   document.body.classList.add('tv'); document.documentElement.setAttribute('data-theme', 'dark');
-  const cfg = store.get('host.cfg', { quiz: 'mix', diff: 0, count: 15, time: 20 });
-  const quizzes = [['mix', 'General knowledge', 'Every category, mixed'], ...CATS.map(([id, n]) => [id, n, '']), ['flags', 'Flags', '194 countries'], ['friday', 'Friday 50', 'This week’s news quiz']];
+  const cfg = { quiz: 'mix', diff: 0, count: 15, time: 20, pace: 'auto', ...store.get('host.cfg', {}) };
+  const quizzes = [['mix', 'General knowledge', 'Every category, mixed'], ...CATS.map(([id, n]) => [id, n, '']),
+    ['flags', 'Flags', '194 countries'], ['logos', 'Logo quiz', 'Name the brand from its logo'], ['emoji', 'Emoji riddles', 'Films, songs, books and sayings'],
+    ['langid', 'Which language?', 'Name the language'], ['friday', 'Friday 50', 'This week’s news quiz']];
   const seg = (k, opts) => `<div class="seg">${opts.map(([v, n]) => `<button type="button" data-k="${k}" data-v="${v}" aria-pressed="${String(cfg[k]) === String(v)}">${n}</button>`).join('')}</div>`;
   const draw = () => {
-    $app.innerHTML = `<div class="spread"><span class="brand" style="font-size:1.4rem">Polymath Live</span><button class="btn btn-ghost" id="back">Back</button></div>
-      <h1>Pick a quiz</h1>
+    $app.innerHTML = `<div class="spread"><span class="brand" style="font-size:1.4rem">Polymath Live</span>
+        ${keep ? `<span class="muted">Room <b>${keep.code}</b> · ${Object.keys(keep.players).length} players waiting</span>` : ''}<button class="btn btn-ghost" id="back">${keep ? 'Back to the room' : 'Back'}</button></div>
+      <h1>${keep ? 'Pick the next quiz' : 'Pick a quiz'}</h1>
       <div class="quiz-grid">${quizzes.map(([id, n, s]) => `<button class="quiz" data-k="quiz" data-v="${id}" aria-pressed="${cfg.quiz === id}"><b>${CAT[id] ? `<span class="dot" style="background:${CAT[id].color}"></span>` : ''}${esc(n)}</b>${s ? `<span>${esc(s)}</span>` : ''}</button>`).join('')}</div>
       <div class="glass row" style="gap:28px;align-items:flex-start">
         ${['flags', 'friday'].includes(cfg.quiz) ? '' : `<div class="stack"><label>Difficulty</label>${seg('diff', [[0, 'Easy'], [1, 'Tricky'], [2, 'Tough'], [3, 'Expert']])}</div>`}
         <div class="stack"><label>Questions</label>${seg('count', [[10, '10'], [15, '15'], [20, '20'], [30, '30']])}</div>
         <div class="stack"><label>Time per question</label>${seg('time', [[15, '15 s'], [20, '20 s'], [30, '30 s']])}</div>
+        <div class="stack"><label>Moving on</label>${seg('pace', [['auto', 'Automatic'], ['manual', 'I’ll click Next']])}</div>
       </div>
       <p class="err" id="herr" role="alert"></p>
-      <button class="btn" id="open" style="align-self:flex-start;min-width:240px">Open the room</button>`;
-    $app.querySelectorAll('[data-k]').forEach((b) => (b.onclick = () => { const k = b.dataset.k; cfg[k] = k === 'quiz' ? b.dataset.v : +b.dataset.v; store.set('host.cfg', cfg); draw(); }));
-    document.getElementById('back').onclick = () => landing();
+      <button class="btn" id="open" style="align-self:flex-start;min-width:240px">${keep ? 'Use this quiz' : 'Open the room'}</button>`;
+    $app.querySelectorAll('[data-k]').forEach((b) => (b.onclick = () => { const k = b.dataset.k, v = b.dataset.v; cfg[k] = ['quiz', 'pace'].includes(k) ? v : +v; store.set('host.cfg', cfg); draw(); }));
+    document.getElementById('back').onclick = () => { if (keep) { H.setup = false; hostRender(); } else landing(); };
     document.getElementById('open').onclick = async (e) => {
       e.target.disabled = true; e.target.textContent = 'Getting questions…';
-      try { const qs = await buildQuiz(cfg); startHosting(cfg, qs); }
-      catch (err) { document.getElementById('herr').textContent = err.message + '. Check the connection and try again.'; e.target.disabled = false; e.target.textContent = 'Open the room'; }
+      try {
+        const qs = await buildQuiz(cfg);
+        if (!qs.length) throw new Error('No questions found for that quiz');
+        if (keep) { H.setup = false; resetRound(cfg, qs); hostRender(); }
+        else startHosting(cfg, qs);
+      } catch (err) { document.getElementById('herr').textContent = err.message + '. Check the connection and try again.'; e.target.disabled = false; e.target.textContent = keep ? 'Use this quiz' : 'Open the room'; }
     };
   };
+  // the room stays open while the host picks: players can still join, and see “You’re in!”
+  if (keep) { clearTimers(); H.setup = true; }
   draw();
+}
+function resetRound(cfg, qs) {
+  clearTimers();
+  Object.assign(H, { cfg, qs, i: -1, phase: 'lobby', answers: {}, paused: null, lastReveal: null });
+  Object.values(H.players).forEach((p) => Object.assign(p, { score: 0, streak: 0, last: 0, rank: 0 }));
+  broadcastState(); saveHost();
 }
 function startHosting(cfg, qs, restore) {
   const code = restore?.code || String(100000 + Math.floor(Math.random() * 900000));
-  H = restore || { code, cfg, qs, i: -1, phase: 'lobby', players: {}, answers: {}, startedAt: 0 };
-  H.net = connectRoom(H.code, hostOnMessage, setConn);
+  H = restore || { code, cfg, qs, i: -1, phase: 'lobby', players: {}, answers: {}, startedAt: 0, paused: null };
+  H.net = connectRoom(H.code, hostOnMessage, (s) => { setConn(s); if (s === 'joined' && H) broadcastState(); });
+  // re-send the state every 4 s so a phone that missed a message (or just reconnected) catches up on its own
+  H.pulse = setInterval(() => { if (!H || !H.net) return; broadcastState(); if (H.phase === 'reveal' && H.lastReveal) H.net.send('reveal', H.lastReveal); }, 4000);
   saveHost(); hostRender();
-  window.onbeforeunload = () => (H && H.phase !== 'final' ? 'Leave the game?' : undefined);
+  window.onbeforeunload = () => (H && H.phase !== 'final' && H.phase !== 'lobby' ? 'Leave the game?' : undefined);
 }
-function saveHost() { if (!H) return; const { net, timer, ...rest } = H; store.set('host.game', rest); }
+function saveHost() { if (!H) return; const { net, timer, auto, raf, pulse, autoFn, setup, ...rest } = H; store.set('host.game', rest); }
+function clearTimers() { if (!H) return; clearTimeout(H.timer); clearTimeout(H.auto); cancelAnimationFrame(H.raf); }
 const ranked = () => Object.entries(H.players).map(([pid, p]) => ({ pid, ...p })).sort((a, b) => b.score - a.score);
 function publicState() {
   const q = H.qs[H.i];
-  const base = { phase: H.phase, i: H.i, total: H.qs.length, quiz: H.cfg.quiz };
-  if (H.phase === 'question') return { ...base, opts: q.opts, c: q.c, left: Math.max(0, H.endsAt - Date.now()) };
+  const base = { phase: H.phase, i: H.i, total: H.qs.length, quiz: H.cfg.quiz, paused: !!H.paused };
+  if (H.phase === 'question') return { ...base, opts: q.opts, c: q.c, left: H.paused ? H.paused.left : Math.max(0, H.endsAt - Date.now()) };
   if (H.phase === 'final') return { ...base, ranking: ranked().map(({ pid, name, score }) => ({ pid, name, score })) };
   return base;
 }
-function broadcastState() { H.net.send('state', publicState()); }
+function broadcastState() { if (H?.net) H.net.send('state', publicState()); }
 function hostOnMessage(event, p) {
   if (!H || !p) return;
   if (event === 'join') {
@@ -311,30 +391,45 @@ function hostOnMessage(event, p) {
       if (Object.keys(H.players).length >= 60) { H.net.send('welcome', { pid: p.pid, ok: false, reason: 'This game is full.' }); return; }
       H.players[p.pid] = { name: String(p.name).slice(0, 16), score: 0, streak: 0, last: 0, rank: 0 };
     }
+    H.players[p.pid].gone = false;
     H.net.send('welcome', { pid: p.pid, ok: true, name: H.players[p.pid].name, score: H.players[p.pid].score });
     broadcastState(); saveHost();
-    if (H.phase === 'lobby') hostRender();
+    if (H.phase === 'reveal' && H.lastReveal) H.net.send('reveal', H.lastReveal);
+    if (H.phase === 'lobby' && !document.getElementById('hmenu')) hostRender();
+  }
+  if (event === 'leave' && H.players[p.pid]) {
+    if (H.phase === 'lobby') delete H.players[p.pid]; else H.players[p.pid].gone = true;
+    saveHost(); if (H.phase === 'lobby') hostRender(); else checkAllAnswered();
   }
   if (event === 'hello') { broadcastState(); if (H.phase === 'reveal' && H.lastReveal) H.net.send('reveal', H.lastReveal); }
-  if (event === 'answer' && H.phase === 'question' && p.i === H.i && H.players[p.pid] && H.answers[p.pid] == null) {
-    const elapsed = Math.min(H.cfg.time * 1000, Date.now() - H.startedAt);
-    H.answers[p.pid] = { choice: +p.choice, ms: elapsed };
-    H.net.send('ack', { pid: p.pid, i: H.i });
-    const n = Object.keys(H.answers).length, total = Object.keys(H.players).length;
-    const el = document.getElementById('anscount'); if (el) el.textContent = `${n} / ${total} answered`;
-    if (n >= total) reveal();
+  if (event === 'answer' && H.phase === 'question' && p.i === H.i && H.players[p.pid]) {
+    if (H.answers[p.pid] == null && !H.paused) {
+      const elapsed = Math.min(H.cfg.time * 1000, Date.now() - H.startedAt);
+      H.answers[p.pid] = { choice: +p.choice, ms: elapsed };
+    }
+    if (H.answers[p.pid] != null) H.net.send('ack', { pid: p.pid, i: H.i }); // acknowledge repeats too, so a phone stops resending
+    checkAllAnswered();
   }
 }
+function checkAllAnswered() {
+  if (!H || H.phase !== 'question') return;
+  const active = Object.entries(H.players).filter(([, p]) => !p.gone).map(([pid]) => pid);
+  const n = active.filter((pid) => H.answers[pid] != null).length;
+  const el = document.getElementById('anscount'); if (el) el.textContent = `${n} / ${active.length} answered`;
+  if (active.length && n >= active.length && !H.paused) reveal();
+}
 function nextQuestion() {
+  if (!H) return;
+  clearTimers(); H.paused = null;
   H.i++;
   if (H.i >= H.qs.length) { H.phase = 'final'; broadcastState(); saveHost(); return hostRender(); }
   H.phase = 'question'; H.answers = {}; H.startedAt = Date.now(); H.endsAt = H.startedAt + H.cfg.time * 1000;
   broadcastState(); saveHost(); hostRender();
-  clearTimeout(H.timer); H.timer = setTimeout(reveal, H.cfg.time * 1000 + 300);
+  H.timer = setTimeout(reveal, H.cfg.time * 1000 + 300);
 }
 function reveal() {
-  if (H.phase !== 'question') return;
-  clearTimeout(H.timer);
+  if (!H || H.phase !== 'question') return;
+  clearTimers(); H.paused = null;
   const q = H.qs[H.i], dur = H.cfg.time * 1000, results = {};
   for (const [pid, pl] of Object.entries(H.players)) {
     const a = H.answers[pid], ok = !!a && a.choice === q.correct;
@@ -348,164 +443,273 @@ function reveal() {
   H.phase = 'reveal';
   H.lastReveal = { i: H.i, correct: q.correct, answer: q.a, results, players: Object.keys(H.players).length };
   H.net.send('reveal', H.lastReveal); saveHost(); hostRender();
+  schedule(AUTO.reveal, afterReveal);
+}
+const isLast = () => H.i + 1 >= H.qs.length;
+function afterReveal() {
+  if (isLast()) return nextQuestion(); // straight to the final results
+  if (H.cfg.pace === 'manual' || (H.i + 1) % AUTO.boardEvery === 0) { H.phase = 'board'; broadcastState(); saveHost(); hostRender(); schedule(AUTO.board, nextQuestion); }
+  else nextQuestion();
+}
+// Automatic pace: run fn after ms (unless paused or in manual mode); the Next button shows the countdown.
+function schedule(ms, fn) {
+  clearTimeout(H.auto);
+  if (H.cfg.pace === 'manual') return;
+  H.autoFn = fn; H.autoAt = Date.now() + ms;
+  H.auto = setTimeout(() => { H.autoAt = 0; fn(); }, ms);
+  tickNext();
+}
+function tickNext() {
+  const b = document.getElementById('next'); if (!b || !H || !H.autoAt || H.paused) return;
+  const s = Math.max(0, Math.ceil((H.autoAt - Date.now()) / 1000));
+  b.querySelector('.cd') && (b.querySelector('.cd').textContent = ` (${s})`);
+  if (s > 0) setTimeout(tickNext, 250);
+}
+function togglePause() {
+  if (!H || !['question', 'reveal', 'board'].includes(H.phase)) return;
+  if (!H.paused) {
+    H.paused = { at: Date.now(), left: H.phase === 'question' ? Math.max(0, H.endsAt - Date.now()) : 0, autoLeft: H.autoAt ? Math.max(0, H.autoAt - Date.now()) : 0 };
+    clearTimeout(H.timer); clearTimeout(H.auto); cancelAnimationFrame(H.raf);
+  } else {
+    const pz = H.paused; H.paused = null;
+    if (H.phase === 'question') {
+      const gap = Date.now() - pz.at; H.startedAt += gap; H.endsAt = Date.now() + pz.left;
+      H.timer = setTimeout(reveal, pz.left + 300);
+    } else if (pz.autoLeft && H.autoFn) schedule(Math.max(1500, pz.autoLeft), H.autoFn);
+  }
+  broadcastState(); saveHost(); hostRender();
+  if (!H.paused && H.phase === 'question') checkAllAnswered();
+}
+// End-of-game menu: finish now, change the quiz with the same players, or close the room
+function hostMenu() {
+  if (!H) return;
+  const wasPaused = !!H.paused; if (!wasPaused && ['question', 'reveal', 'board'].includes(H.phase)) togglePause();
+  const m = document.createElement('div'); m.className = 'overlay'; m.id = 'hmenu';
+  const playing = !['lobby', 'final'].includes(H.phase);
+  m.innerHTML = `<div class="glass stack menu" role="dialog" aria-modal="true" aria-labelledby="mh"><h2 id="mh">${playing ? 'End this game?' : 'Room options'}</h2>
+    ${playing ? '<button class="btn btn-block" data-m="finish">Finish now and show the results</button>' : ''}
+    <button class="btn ${playing ? 'btn-ghost' : ''} btn-block" data-m="change">Pick a different quiz (keep the players)</button>
+    <button class="btn btn-ghost btn-block" data-m="close">Close the room and go home</button>
+    <button class="btn btn-ghost btn-block" data-m="cancel">${playing ? 'Keep playing' : 'Cancel'}</button></div>`;
+  document.body.appendChild(m);
+  m.querySelector('button').focus();
+  m.onclick = (e) => {
+    const b = e.target.closest('[data-m]'); if (!b && e.target !== m) return;
+    const a = b ? b.dataset.m : 'cancel'; m.remove();
+    if (a === 'finish') { clearTimers(); H.paused = null; H.phase = 'final'; broadcastState(); saveHost(); hostRender(); }
+    else if (a === 'change') { const keep = H; keep.paused = null; keep.phase = 'lobby'; keep.i = -1; broadcastState(); saveHost(); hostSetup(keep); }
+    else if (a === 'close') endHosting();
+    else if (!wasPaused && H.paused) togglePause();
+  };
 }
 function hostRender() {
+  if (!H || H.setup) return;
   cancelAnimationFrame(H.raf);
-  const q = H.qs[H.i], pcount = Object.keys(H.players).length;
-  const top = `<div class="topbar"><span class="brand">Polymath Live</span><span class="muted">${H.i >= 0 && H.i < H.qs.length ? `Question ${H.i + 1} of ${H.qs.length}` : ''}</span><span>Code <b style="letter-spacing:.08em">${H.code}</b></span></div>`;
+  keepAwake(H.phase !== 'final');
+  const q = H.qs[H.i], pcount = Object.values(H.players).filter((p) => !p.gone).length;
+  const live = ['question', 'reveal', 'board'].includes(H.phase);
+  const top = `<div class="topbar"><span class="brand">Polymath Live</span><span class="muted">${H.i >= 0 && H.i < H.qs.length ? `Question ${H.i + 1} of ${H.qs.length}` : esc(quizName(H.cfg.quiz))}</span>
+    <span class="row" style="gap:10px">Code <b style="letter-spacing:.08em">${H.code}</b>${live ? `<button class="btn btn-ghost btn-sm" id="pause" aria-pressed="${!!H.paused}">${H.paused ? '▶ Resume' : '❚❚ Pause'}</button>` : ''}<button class="btn btn-ghost btn-sm" id="menu">${live ? 'End game' : 'Options'}</button></span></div>`;
+  const nextBtn = (label) => `<button class="btn" id="next" style="min-width:240px">${label}<span class="cd"></span></button>`;
+  const pausedBanner = H.paused ? '<div class="paused-banner" role="status">Paused. Press Resume (or P) to carry on.</div>' : '';
+  const wire = () => {
+    document.getElementById('menu').onclick = hostMenu;
+    const pb = document.getElementById('pause'); if (pb) pb.onclick = togglePause;
+    const nb = document.getElementById('next'); if (nb) { nb.focus(); tickNext(); }
+  };
   if (H.phase === 'lobby') {
     const url = `${joinBase}?code=${H.code}`;
     $app.innerHTML = `${top}<div class="lobby">
       <div class="glass join-card"><span class="join-url">Join at <span class="brand">${esc(location.host + location.pathname)}</span></span>
         <div><div class="muted" style="font-weight:700">Game code</div><div class="big-code">${H.code.slice(0, 3)}&thinsp;${H.code.slice(3)}</div></div>
         <div class="row" style="gap:20px"><div class="qr" id="qr" aria-label="QR code to join"></div><span class="muted" style="max-width:24ch">Or scan to join with the code filled in.</span></div></div>
-      <div class="glass stack" style="gap:16px"><div class="spread"><h2 style="font-size:clamp(1.3rem,2vw,2rem)">${pcount} player${pcount === 1 ? '' : 's'}</h2><span class="muted">${esc(H.cfg.quiz === 'mix' ? 'General knowledge' : (CAT[H.cfg.quiz] || {}).name || (H.cfg.quiz === 'friday' ? 'Friday 50' : 'Flags'))} · ${H.qs.length} questions</span></div>
-        <div class="players">${Object.values(H.players).map((p) => `<span class="chip">${esc(p.name)}</span>`).join('') || '<span class="muted">Waiting for players…</span>'}</div>
-        <div style="margin-top:auto" class="row"><button class="btn" id="start" ${pcount ? '' : 'disabled'} style="min-width:220px">Start</button><button class="btn btn-ghost" id="cancel">Cancel</button></div></div></div>`;
+      <div class="glass stack" style="gap:16px"><div class="spread"><h2 style="font-size:clamp(1.3rem,2vw,2rem)">${pcount} player${pcount === 1 ? '' : 's'}</h2><span class="muted">${esc(quizName(H.cfg.quiz))} · ${H.qs.length} questions · ${H.cfg.pace === 'manual' ? 'you move it on' : 'moves on by itself'}</span></div>
+        <div class="players">${Object.values(H.players).filter((p) => !p.gone).map((p) => `<span class="chip">${esc(p.name)}</span>`).join('') || '<span class="muted">Waiting for players…</span>'}</div>
+        <div style="margin-top:auto" class="row"><button class="btn" id="start" ${pcount ? '' : 'disabled'} style="min-width:220px">Start</button><button class="btn btn-ghost" id="change">Change quiz</button></div></div></div>`;
     try { new QRCode(document.getElementById('qr'), { text: url, width: 240, height: 240, colorDark: '#0E0C1D', colorLight: '#ffffff' }); } catch { document.getElementById('qr').remove(); }
     document.getElementById('start').onclick = nextQuestion;
-    document.getElementById('cancel').onclick = endHosting;
-    return;
+    document.getElementById('change').onclick = () => hostSetup(H);
+    wire(); return;
   }
   if (H.phase === 'question') {
-    const cat = CAT[q.c] || CAT.news;
-    $app.innerHTML = `${top}<div class="qbox">
+    const cat = CAT[q.c] || CAT.news, answered = Object.entries(H.players).filter(([pid, p]) => !p.gone && H.answers[pid] != null).length;
+    $app.innerHTML = `${top}${pausedBanner}<div class="qbox">
       <span class="pill"><span class="dot" style="background:${cat.color}"></span>${esc(cat.name)}</span>
-      ${q.img && FLAGS?.[q.img] ? `<img class="flag" src="${FLAGS[q.img][2]}" alt="A national flag">` : ''}
+      ${mediaHTML(q)}
       <h1 class="qtext">${esc(q.q)}</h1></div>
-      <div class="spread"><div class="timer" id="timer" style="--p:1" data-s="${H.cfg.time}"></div><span class="muted" id="anscount" style="font-weight:700;font-size:clamp(1rem,1.6vw,1.5rem)">${Object.keys(H.answers).length} / ${pcount} answered</span><button class="btn btn-ghost" id="skip">Reveal now</button></div>
+      <div class="spread"><div class="timer" id="timer" style="--p:1" data-s="${H.cfg.time}"></div><span class="muted" id="anscount" style="font-weight:700;font-size:clamp(1rem,1.6vw,1.5rem)">${answered} / ${pcount} answered</span><button class="btn btn-ghost" id="skip">Reveal now</button></div>
       <div class="answers">${q.opts.map((o, k) => `<div class="ans a${k}"><span class="shape" aria-hidden="true">${SHAPES[k]}</span><span>${esc(o)}</span></div>`).join('')}</div>`;
     document.getElementById('skip').onclick = reveal;
     const t = document.getElementById('timer'), dur = H.cfg.time * 1000;
-    const tick = () => { const left = Math.max(0, H.endsAt - Date.now()); t.style.setProperty('--p', left / dur); t.dataset.s = Math.ceil(left / 1000); if (left > 0 && H.phase === 'question') H.raf = requestAnimationFrame(tick); };
-    tick();
-    return;
+    const tick = () => { const left = H.paused ? H.paused.left : Math.max(0, H.endsAt - Date.now()); t.style.setProperty('--p', left / dur); t.dataset.s = Math.ceil(left / 1000); if (left > 0 && H.phase === 'question' && !H.paused) H.raf = requestAnimationFrame(tick); };
+    tick(); wire(); return;
   }
   if (H.phase === 'reveal') {
     const counts = [0, 0, 0, 0]; Object.values(H.answers).forEach((a) => counts[a.choice]++);
-    const cat = CAT[q.c] || CAT.news;
-    $app.innerHTML = `${top}<div class="qbox">
+    const cat = CAT[q.c] || CAT.news, top3 = ranked().slice(0, 3);
+    $app.innerHTML = `${top}${pausedBanner}<div class="qbox">
       <span class="pill"><span class="dot" style="background:${cat.color}"></span>${esc(cat.name)}</span>
-      ${q.img && FLAGS?.[q.img] ? `<img class="flag" src="${FLAGS[q.img][2]}" alt="A national flag" style="max-height:24vh">` : ''}
+      ${mediaHTML(q, true)}
       <h1 class="qtext" style="font-size:clamp(1.5rem,3vw,3rem)">${esc(q.q)}</h1>
       ${q.f ? `<p class="fact muted" style="margin:0">${esc(q.f)}</p>` : ''}</div>
       <div class="answers">${q.opts.map((o, k) => `<div class="ans a${k} ${k === q.correct ? 'right' : 'dim'}"><span class="shape" aria-hidden="true">${k === q.correct ? '✓' : SHAPES[k]}</span><span>${esc(o)}</span><span class="count">${counts[k]}</span></div>`).join('')}</div>
-      <div class="row" style="justify-content:flex-end"><button class="btn" id="next" style="min-width:220px">${H.i + 1 >= H.qs.length ? 'Final results' : 'Leaderboard'}</button></div>`;
-    document.getElementById('next').onclick = () => { if (H.i + 1 >= H.qs.length) { nextQuestion(); } else { H.phase = 'board'; broadcastState(); saveHost(); hostRender(); } };
-    document.getElementById('next').focus();
-    return;
+      <div class="spread"><div class="mini-board">${top3.map((p, k) => `<span><b>${k + 1}.</b> ${esc(p.name)} <span class="muted">${p.score.toLocaleString()}</span></span>`).join('')}</div>
+        ${nextBtn(isLast() ? 'Final results' : H.cfg.pace === 'manual' ? 'Leaderboard' : 'Next')}</div>`;
+    document.getElementById('next').onclick = () => { clearTimeout(H.auto); H.autoAt = 0; if (H.paused) H.paused = null; afterReveal(); };
+    wire(); return;
   }
   if (H.phase === 'board') {
-    const rows = ranked().slice(0, 5);
-    $app.innerHTML = `${top}<h1 style="text-align:center">Leaderboard</h1>
+    const rows = ranked().slice(0, 8);
+    $app.innerHTML = `${top}${pausedBanner}<h1 style="text-align:center">Leaderboard</h1>
       <div class="board">${rows.map((p, k) => `<div class="brow"><span class="muted">${k + 1}</span><span>${esc(p.name)}${p.streak >= 3 ? ` <span title="Answer streak">🔥${p.streak}</span>` : ''}</span><span class="delta">${p.last ? `+${p.last}` : ''}</span><span>${p.score.toLocaleString()}</span></div>`).join('')}</div>
-      <div class="row" style="justify-content:flex-end;margin-top:auto"><button class="btn" id="next" style="min-width:220px">Next question</button></div>`;
-    document.getElementById('next').onclick = nextQuestion; document.getElementById('next').focus();
-    return;
+      <div class="row" style="justify-content:flex-end;margin-top:auto">${nextBtn('Next question')}</div>`;
+    document.getElementById('next').onclick = () => { if (H.paused) H.paused = null; nextQuestion(); };
+    wire(); return;
   }
   if (H.phase === 'final') {
-    const r = ranked(), order = [r[1], r[0], r[2]], heights = ['42vh', '56vh', '32vh'], colors = ['#8B7BFF', '#F0B400', '#FF8FB1'], places = [2, 1, 3];
+    const r = ranked().filter((p) => !p.gone || p.score), order = [r[1], r[0], r[2]], heights = ['42vh', '56vh', '32vh'], colors = ['#8B7BFF', '#F0B400', '#FF8FB1'], places = [2, 1, 3];
     $app.innerHTML = `${top}<h1 style="text-align:center">Final results</h1>
       <div class="podium">${order.map((p, k) => p ? `<div class="pod"><span class="nm">${esc(p.name)}</span><span class="sc">${p.score.toLocaleString()}</span><div class="bar" style="height:${heights[k]};background:${colors[k]}">${places[k]}</div></div>` : '').join('')}</div>
       ${r.length > 3 ? `<p class="muted" style="text-align:center;font-size:1.2rem">${r.slice(3, 10).map((p, k) => `${k + 4}. ${esc(p.name)} (${p.score.toLocaleString()})`).join(' · ')}</p>` : ''}
-      <div class="row" style="justify-content:center"><button class="btn" id="again">Play again with the same players</button><button class="btn btn-ghost" id="new">New game</button></div>`;
+      <div class="row" style="justify-content:center"><button class="btn" id="again">Play again: same quiz, new questions</button><button class="btn btn-ghost" id="change">Pick a different quiz</button><button class="btn btn-ghost" id="new">Close the room</button></div>`;
     document.getElementById('again').onclick = async (e) => {
       e.target.disabled = true;
-      try { H.qs = await buildQuiz(H.cfg); H.i = -1; H.phase = 'lobby'; Object.values(H.players).forEach((p) => Object.assign(p, { score: 0, streak: 0, last: 0, rank: 0 })); broadcastState(); saveHost(); hostRender(); }
-      catch { e.target.disabled = false; }
+      try { resetRound(H.cfg, await buildQuiz(H.cfg)); hostRender(); } catch { e.target.disabled = false; }
     };
-    document.getElementById('new').onclick = () => { endHosting(); hostSetup(); };
+    document.getElementById('change').onclick = () => { H.phase = 'lobby'; H.i = -1; broadcastState(); saveHost(); hostSetup(H); };
+    document.getElementById('new').onclick = () => endHosting();
+    wire();
   }
 }
 function endHosting() {
-  if (H) { H.net.send('state', { phase: 'closed' }); H.net.close(); clearTimeout(H.timer); }
-  H = null; store.set('host.game', null); window.onbeforeunload = null; landing();
+  if (H) { clearTimers(); clearInterval(H.pulse); H.net.send('state', { phase: 'closed' }); const net = H.net; setTimeout(() => net.close(), 400); }
+  H = null; store.set('host.game', null); window.onbeforeunload = null; setConn('joined'); landing();
 }
 document.addEventListener('keydown', (e) => {
   if (!H || e.target.tagName === 'INPUT') return;
+  if (document.getElementById('hmenu')) { if (e.key === 'Escape') document.querySelector('#hmenu [data-m="cancel"]').click(); return; }
   if (e.key === ' ' || e.key === 'Enter') { const b = document.getElementById('next') || document.getElementById('start'); if (b && !b.disabled) { e.preventDefault(); b.click(); } }
+  if (e.key === 'p' || e.key === 'P') { e.preventDefault(); togglePause(); }
+  if (e.key === 'Escape') hostMenu();
 });
 
 // ── Player ──
 let P = null;
-function playerJoin(code, name) {
+function playerJoin(code, name, rejoin) {
   const me = store.get('pl.me', {});
   const pid = me.code === code && me.pid ? me.pid : uid();
-  store.set('pl.me', { code, pid, name });
-  P = { code, pid, name, state: { phase: 'connecting' }, score: 0, picked: null, result: null, welcomed: false };
+  store.set('pl.me', { code, pid, name, at: Date.now(), active: true });
+  P = { code, pid, name, state: { phase: 'connecting' }, score: 0, picked: null, result: null, welcomed: false, rejoin };
+  const hello = () => { if (P && !P.welcomed) { P.net.send('join', { pid, name }); } };
   P.net = connectRoom(code, playerOnMessage, (s, reason) => {
     setConn(s);
-    if (s === 'joined') { P.net.send('join', { pid, name }); P.net.send('hello', { pid }); }
-    if (s === 'error') landing(reason);
+    if (!P) return;
+    if (s === 'joined') { P.net.send('join', { pid, name: P.name }); P.net.send('hello', { pid }); resendAnswer(); }
+    if (s === 'error') { leaveGame(); landing(reason); }
   });
-  P.timeout = setTimeout(() => { if (P && !P.welcomed) { P.net.close(); P = null; setConn('joined'); landing('No game found with that code. Check the screen and try again.'); } }, 9000);
+  // keep asking until the host answers (it may be reconnecting itself); give up after 20 s
+  P.joinRetry = setInterval(hello, 3000);
+  P.timeout = setTimeout(() => { if (P && !P.welcomed) { leaveGame(); landing(rejoin ? 'That game has finished.' : 'No game found with that code. Check the screen and try again.'); } }, 20000);
   playerRender();
+}
+function leaveGame(tellHost) {
+  if (!P) return;
+  if (tellHost) P.net.send('leave', { pid: P.pid });
+  clearInterval(P.joinRetry); clearTimeout(P.timeout); clearInterval(P.ansRetry);
+  const net = P.net; setTimeout(() => net.close(), tellHost ? 400 : 0);
+  P = null; setConn('joined');
+  const me = store.get('pl.me', {}); store.set('pl.me', { ...me, active: false });
+}
+// an answer the host hasn't acknowledged is sent again every 2 s until it is (or the question ends)
+function resendAnswer() {
+  if (!P || P.picked == null || P.state.phase !== 'question' || P.acked === P.state.i) return;
+  P.net.send('answer', { pid: P.pid, i: P.state.i, choice: P.picked });
 }
 function playerOnMessage(event, p) {
   if (!P || !p) return;
   if (event === 'welcome' && p.pid === P.pid) {
-    clearTimeout(P.timeout);
-    if (!p.ok) { P.net.close(); P = null; return landing(p.reason); }
-    P.welcomed = true; P.name = p.name; P.score = p.score || 0; playerRender();
+    clearTimeout(P.timeout); clearInterval(P.joinRetry);
+    if (!p.ok) { leaveGame(); return landing(p.reason); }
+    P.welcomed = true; P.name = p.name; P.score = p.score || 0; keepAwake(true); playerRender();
   }
   if (event === 'state') {
-    if (p.phase === 'closed') { P.net.close(); P = null; return landing('The host ended the game.'); }
+    if (p.phase === 'closed') { leaveGame(); return landing('The host ended the game.'); }
     const newQ = p.phase === 'question' && (P.state.phase !== 'question' || P.state.i !== p.i);
+    const changed = newQ || P.state.phase !== p.phase || P.state.paused !== p.paused || (p.phase !== 'question' && P.state.i !== p.i);
     P.state = p;
-    if (newQ) { P.picked = null; P.result = null; P.qStart = Date.now(); P.left = p.left; }
+    if (newQ) { P.picked = null; P.result = null; P.acked = null; clearInterval(P.ansRetry); }
     if (p.phase === 'lobby') { P.score = 0; P.result = null; }
-    if (P.welcomed) playerRender();
+    if (P.welcomed && changed) playerRender();
   }
-  if (event === 'ack' && p.pid === P.pid) { P.acked = p.i; }
+  if (event === 'ack' && p.pid === P.pid) { P.acked = p.i; clearInterval(P.ansRetry); }
   if (event === 'reveal' && p.i === P.state.i) {
+    const fresh = P.state.phase !== 'reveal' || !P.result;
     P.state = { ...P.state, phase: 'reveal' };
     P.result = p.results[P.pid] || { ok: false, answered: false, delta: 0 };
     if (P.result.score != null) P.score = P.result.score;
     P.answer = p.answer; P.correct = p.correct; P.players = p.players;
-    if (P.welcomed) playerRender();
+    clearInterval(P.ansRetry);
+    if (P.welcomed && fresh) playerRender();
   }
 }
 function playerRender() {
   document.body.classList.remove('tv'); document.documentElement.removeAttribute('data-theme');
   if (!P) return;
-  const s = P.state, head = `<div class="spread"><span class="pill">${esc(P.name)}</span><span class="pill">${P.score.toLocaleString()} pts</span></div>`;
+  const s = P.state, head = `<div class="spread"><span class="pill">${esc(P.name)}</span><span class="row" style="gap:8px"><span class="pill">${P.score.toLocaleString()} pts</span><button class="leave" id="leave" aria-label="Leave the game">Leave</button></span></div>`;
   const status = (emoji, big, small) => `${head}<div class="status"><div class="emoji" aria-hidden="true">${emoji}</div><div class="big">${big}</div>${small ? `<p class="muted" style="margin:0">${small}</p>` : ''}</div>`;
-  if (!P.welcomed) { $app.innerHTML = `<div class="status"><div class="emoji" aria-hidden="true">📡</div><div class="big">Joining ${esc(P.code)}…</div></div>`; return; }
-  if (s.phase === 'lobby' || s.phase === 'connecting') { $app.innerHTML = status('🎉', 'You’re in!', 'See your name on the screen? The game starts soon.'); return; }
+  const wire = () => { const b = document.getElementById('leave'); if (b) b.onclick = () => { if (confirmLeave(b)) { leaveGame(true); landing(); } }; };
+  if (!P.welcomed) { $app.innerHTML = `<div class="status"><div class="emoji" aria-hidden="true">📡</div><div class="big">${P.rejoin ? 'Getting you back in' : `Joining ${esc(P.code)}`}…</div><button class="btn btn-ghost" id="cancel-join">Cancel</button></div>`; document.getElementById('cancel-join').onclick = () => { leaveGame(); landing(); }; return; }
+  if (s.paused && ['question', 'reveal', 'board'].includes(s.phase)) { $app.innerHTML = status('⏸️', 'Paused', 'The host has paused the game. Hang tight.'); return wire(); }
+  if (s.phase === 'lobby' || s.phase === 'connecting') { $app.innerHTML = status('🎉', 'You’re in!', 'See your name on the screen? The game starts soon.'); return wire(); }
   if (s.phase === 'question') {
-    if (P.picked != null) { $app.innerHTML = status(SHAPES[P.picked], 'Locked in', 'Waiting for everyone else…'); return; }
+    if (P.picked != null) { $app.innerHTML = status(SHAPES[P.picked], 'Locked in', 'Waiting for everyone else…'); return wire(); }
     $app.innerHTML = `${head}<p class="muted" style="margin:0;text-align:center">Question ${s.i + 1} of ${s.total} · look at the screen</p>
       <div class="pad">${s.opts.map((o, k) => `<button class="ans a${k}" data-k="${k}"><span class="shape" aria-hidden="true">${SHAPES[k]}</span><span>${esc(o)}</span></button>`).join('')}</div>`;
     $app.querySelectorAll('[data-k]').forEach((b) => (b.onclick = () => {
       if (P.picked != null) return;
       P.picked = +b.dataset.k; navigator.vibrate?.(30);
-      P.net.send('answer', { pid: P.pid, i: s.i, choice: P.picked }); playerRender();
+      P.net.send('answer', { pid: P.pid, i: s.i, choice: P.picked });
+      clearInterval(P.ansRetry); P.ansRetry = setInterval(resendAnswer, 2000);
+      playerRender();
     }));
-    return;
+    return wire();
   }
   if (s.phase === 'reveal' && P.result) {
     const r = P.result;
-    if (!r.answered) { $app.innerHTML = status('⏱️', 'Too slow!', `The answer was <b>${esc(P.answer)}</b>.${r.rank ? ` You’re ${ordinal(r.rank)} of ${P.players}.` : ''}`); return; }
+    if (!r.answered) { $app.innerHTML = status('⏱️', 'Too slow!', `The answer was <b>${esc(P.answer)}</b>.${r.rank ? ` You’re ${ordinal(r.rank)} of ${P.players}.` : ''}`); return wire(); }
     $app.innerHTML = status(r.ok ? '✅' : '❌', `<span class="${r.ok ? 'verdict-ok' : 'verdict-no'}">${r.ok ? `Correct! +${r.delta}` : 'Not this time'}</span>`,
       `${r.ok ? (r.streak >= 2 ? `🔥 ${r.streak} in a row. ` : '') : `The answer was <b>${esc(P.answer)}</b>. `}You’re ${ordinal(r.rank)} of ${P.players}.`);
-    return;
+    return wire();
   }
-  if (s.phase === 'reveal' || s.phase === 'board') { $app.innerHTML = status('👀', 'Eyes on the screen', 'Next question coming up.'); return; }
+  if (s.phase === 'reveal' || s.phase === 'board') { $app.innerHTML = status('👀', 'Eyes on the screen', 'Next question coming up.'); return wire(); }
   if (s.phase === 'final') {
+    keepAwake(false);
     const idx = s.ranking.findIndex((x) => x.pid === P.pid), place = idx + 1;
-    $app.innerHTML = status(place === 1 ? '🏆' : place === 2 ? '🥈' : place === 3 ? '🥉' : '👏', place ? `${ordinal(place)} place` : 'Game over', `${P.score.toLocaleString()} points. Thanks for playing!`)
+    $app.innerHTML = status(place === 1 ? '🏆' : place === 2 ? '🥈' : place === 3 ? '🥉' : '👏', place ? `${ordinal(place)} place` : 'Game over', `${P.score.toLocaleString()} points. Stay here if the host starts another round.`)
       + `<a class="btn btn-ghost btn-block" href="../" style="text-decoration:none">Get Polymath Trivia</a>`;
+    return wire();
   }
 }
-const ordinal = (n) => { const s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); };
+function confirmLeave(b) {
+  if (b.dataset.sure) return true;
+  b.dataset.sure = '1'; b.textContent = 'Tap again to leave';
+  setTimeout(() => { if (b.isConnected) { delete b.dataset.sure; b.textContent = 'Leave'; } }, 3000);
+  return false;
+}
 
-// ── Start: resume a hosted game after a refresh, otherwise show the landing page ──
-const saved = store.get('host.game', null);
+// ── Start: resume a hosted game or a joined game after a refresh, otherwise show the landing page ──
+const saved = store.get('host.game', null), me = store.get('pl.me', null);
 if (saved && saved.phase !== 'final' && !params.get('code')) {
   document.body.classList.add('tv'); document.documentElement.setAttribute('data-theme', 'dark');
-  if (saved.cfg.quiz === 'flags') loadFlags().catch(() => {});
-  startHosting(saved.cfg, saved.qs, saved);
-  if (H.phase === 'question') { const left = H.endsAt - Date.now(); if (left > 0) H.timer = setTimeout(reveal, left + 300); else reveal(); }
+  Promise.all([saved.cfg.quiz === 'flags' ? loadFlags() : null, saved.cfg.quiz === 'logos' || saved.cfg.quiz === 'biz' ? loadLogos() : null].map((p) => p?.catch(() => {}))).finally(() => {
+    startHosting(saved.cfg, saved.qs, saved);
+    if (H.phase === 'question' && !H.paused) { const left = H.endsAt - Date.now(); if (left > 0) H.timer = setTimeout(reveal, left + 300); else reveal(); }
+    else if (H.phase === 'reveal' && !H.paused) schedule(3000, afterReveal);
+    else if (H.phase === 'board' && !H.paused) schedule(3000, nextQuestion);
+    hostRender();
+  });
+} else if (me?.active && me.code && me.pid && Date.now() - (me.at || 0) < 4 * 3600e3 && (!params.get('code') || params.get('code') === me.code)) {
+  playerJoin(me.code, me.name, true);
 } else landing();
 })();
 </script>
