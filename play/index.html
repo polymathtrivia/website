@@ -1017,6 +1017,11 @@ function outlineSVG(W, iso) {
 // ── Router ──
 let view = S.name ? 'home' : 'welcome';
 let game = null, list = null, raf = 0, listTimer = 0;
+// Android back button: back to the home screen, and out of the app from there
+window.Capacitor?.Plugins?.App?.addListener?.('backButton', () => {
+  if (document.querySelector('.overlay, dialog[open]')) return void document.querySelector('.overlay [data-close], dialog[open] form button')?.click();
+  if (view !== 'home') go('home'); else window.Capacitor.Plugins.App.exitApp();
+});
 function go(v) { if (v === 'friends') { fState.loaded = false; fState.msg = fState.err = ''; } view = v; cancelAnimationFrame(raf); clearInterval(listTimer); render(); window.scrollTo(0, 0); }
 function renderTabs() {
   const show = ['home', 'lists', 'friends', 'profile'].includes(view);
@@ -2084,7 +2089,7 @@ document.addEventListener('click', (e) => {
   if (a === 'order-reset' && game && !game.answered) { game.picked = []; drawOrder(); }
   if (a === 'order-check' && game && !game.answered) answer(game.picked.slice(), limitFor(game.qs[game.i]));
   if (a === 'together') openTogether();
-  if (a === 'live') { if (window.Capacitor) window.open('https://polymathtrivia.com/live/', '_blank'); else location.href = new URL('../live/', location.href).href; return; }
+  if (a === 'live') { if (window.Capacitor?.getPlatform?.() === 'android') location.href = 'https://polymathtrivia.com/live/'; else if (window.Capacitor) window.open('https://polymathtrivia.com/live/', '_blank'); else location.href = new URL('../live/', location.href).href; return; }
   if (a === 'misses') startMisses();
   if (a === 'challenge') openChallenge();
   if (a === 'pass') answer(null, limitFor(game.qs[game.i]));
