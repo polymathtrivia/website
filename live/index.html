@@ -143,7 +143,7 @@ const CATS = [
 ];
 const CAT = Object.fromEntries(CATS.map(([id, name, color]) => [id, { name, color }]));
 CAT.news = { name: 'News', color: '#6B5BFF' }; CAT.flag = { name: 'Flags', color: '#3DB56B' };
-const SPECIALS = { flags: 'Flags', logos: 'Logo quiz', emoji: 'Emoji riddles', langid: 'Which language?', friday: 'Friday 50' };
+const SPECIALS = { xmas: 'Christmas trivia', flags: 'Flags', logos: 'Logo quiz', emoji: 'Emoji riddles', langid: 'Which language?', friday: 'Friday 50' };
 const SHAPES = ['▲', '◆', '●', '■'];
 const AUTO = { reveal: 7000, board: 6000, boardEvery: 5 }; // auto pace: answer shown 7 s, leaderboard every 5 questions for 6 s
 const $app = document.getElementById('app'), $conn = document.getElementById('conn');
@@ -257,14 +257,14 @@ async function buildQuiz(cfg) {
   const all = await loadQuestions();
   if (all.some((r) => isMedia(r, 'logos:'))) await loadLogos().catch(() => {});
   const fromRow = ([c, , q, a, w, f, m]) => toQ(c, q, a, w, f, m);
-  if (['logos', 'emoji', 'langid'].includes(cfg.quiz)) {
-    const kind = { logos: 'logos:', emoji: 'emoji:', langid: 'lang' }[cfg.quiz];
+  if (['logos', 'emoji', 'langid', 'xmas'].includes(cfg.quiz)) {
+    const kind = { logos: 'logos:', emoji: 'emoji:', langid: 'lang', xmas: 'xmas' }[cfg.quiz];
     const pool = all.filter((r) => isMedia(r, kind) && (kind !== 'logos:' || LOGOS?.[r[6].slice(6)]));
     const rank = (r) => Math.abs(r[1] - cfg.diff) * 10 + Math.random() * 12; // near the chosen level, with some spread
     return shuffle(pool.sort((x, y) => rank(x) - rank(y)).slice(0, cfg.count)).map(fromRow);
   }
   const cats = cfg.quiz === 'mix' ? CATS.map(([id]) => id).filter((id) => !['law', 'biz', 'fin'].includes(id)) : [cfg.quiz];
-  const usable = (r) => !isMedia(r, 'lang') && (!isMedia(r, 'logos:') || LOGOS?.[r[6].slice(6)]);
+  const usable = (r) => !isMedia(r, 'lang') && !isMedia(r, 'xmas') && (!isMedia(r, 'logos:') || LOGOS?.[r[6].slice(6)]);
   const pick = [];
   for (let i = 0; i < cfg.count; i++) {
     const c = cats[i % cats.length];
@@ -323,7 +323,8 @@ function hostSetup(keep) {
   keepAwake(false);
   document.body.classList.add('tv'); document.documentElement.setAttribute('data-theme', 'dark');
   const cfg = { quiz: 'mix', diff: 0, count: 15, time: 20, pace: 'auto', ...store.get('host.cfg', {}) };
-  const quizzes = [['mix', 'General knowledge', 'Every category, mixed'], ...CATS.map(([id, n]) => [id, n, '']),
+  const d = new Date(), festive = d.getMonth() === 11 || (d.getMonth() === 10 && d.getDate() >= 25) || (d.getMonth() === 0 && d.getDate() <= 6);
+  const quizzes = [...(festive ? [['xmas', '🎄 Christmas trivia', 'Carols, films, food and traditions']] : []), ['mix', 'General knowledge', 'Every category, mixed'], ...CATS.map(([id, n]) => [id, n, '']),
     ['flags', 'Flags', '194 countries'], ['logos', 'Logo quiz', 'Name the brand from its logo'], ['emoji', 'Emoji riddles', 'Films, songs, books and sayings'],
     ['langid', 'Which language?', 'Name the language'], ['friday', 'Friday 50', 'This week’s news quiz']];
   const seg = (k, opts) => `<div class="seg">${opts.map(([v, n]) => `<button type="button" data-k="${k}" data-v="${v}" aria-pressed="${String(cfg[k]) === String(v)}">${n}</button>`).join('')}</div>`;

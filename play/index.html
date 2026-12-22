@@ -167,6 +167,9 @@ p { margin: 0; }
 .outline-box path { fill: var(--accent); stroke: none; }
 .flag-box { display: grid; place-items: center; padding: 18px; background: var(--ocean); border-radius: var(--r-md); }
 .flag-box img.portrait { max-height: 240px; border-radius: 10px; }
+.daily.xmas { display: flex; flex-direction: column; gap: 12px; cursor: default; background: linear-gradient(135deg, rgba(196,40,60,.10), rgba(30,140,80,.10)), var(--glass, #fff); }
+.xmas-levels { gap: 8px; flex-wrap: wrap; }
+.xmas-levels .btn { min-height: 40px; padding: 0 16px; flex: 1 1 auto; }
 .share-preview { margin: 0; padding: 12px 14px; border-radius: var(--r-md); background: var(--ocean); font: inherit; font-size: .95rem; white-space: pre-wrap; }
 .emoji-riddle { display: grid; place-items: center; padding: 22px 12px; background: var(--ocean); border-radius: var(--r-md); font-size: clamp(2.6rem, 13vw, 4.2rem); line-height: 1.15; letter-spacing: .08em; text-align: center; word-break: break-word; }
 .flag-box img { max-height: 180px; max-width: 100%; border-radius: 4px; box-shadow: 0 0 0 1px rgba(255,255,255,.08); }
@@ -1097,11 +1100,12 @@ async function home() {
       <span class="small muted">${r.next ? `${(r.next - S.points).toLocaleString()} points to ${r.nextTitle}` : 'Top rank reached'}</span></section>
     <section class="stack" style="gap:12px">
       <button class="daily gk" data-action="mix">${flapHTML('General knowledge')}<span class="spread" style="align-items:center"><span class="stack" style="gap:2px"><b>Ten questions from every category</b><span class="small muted">${diffName(S.prefs.difficulty)} · ${S.prefs.mode === 'mc' ? 'multiple choice' : S.prefs.mode === 'type' ? 'typed answers' : 'mixed answers'}. Change in Custom game.</span></span><span class="btn btn-primary" style="min-height:44px;padding:0 18px;flex:none">Play</span></span></button>
+      ${festive() && idx?.modes?.xmas ? `<div class="daily xmas"><span class="stack" style="gap:2px"><b style="font-family:var(--font-display);font-size:1.15rem">🎄 Christmas trivia</b><span class="small muted">Carols, films, food and traditions. Pick your level.</span></span><span class="row xmas-levels">${['Easy', 'Tricky', 'Tough', 'Expert'].map((n, d) => `<button class="btn ${d === 0 ? 'btn-primary' : 'btn-ghost'}" data-action="xmas" data-d="${d}">${n}</button>`).join('')}</span></div>` : ''}
       ${card('daily', daily ? `Daily ten: ${daily.score.toLocaleString()} pts` : 'Daily ten', daily ? `${daily.correct}/10 correct. New set tomorrow.` : 'Same ten for everyone today, from easy to tricky.', daily ? 'Share' : 'Play', 'style="border-color:var(--line)"')}
       ${fri ? card('friday', friDone ? `Friday 50: ${friDone.correct}/50` : 'Friday 50', friDone ? `${friDone.score.toLocaleString()} pts. Next edition Friday morning.` : `Have you been paying attention? News, numbers, words and more from ${esc(fri.week)}.`, friDone ? 'Again' : 'Play', 'style="border-color:var(--line)"') : ''}
     </section>
     ${idx?.modes ? `<section class="stack"><div class="section-head"><h2>Special rounds</h2></div>
-      <div class="cat-grid">${Object.entries(SPECIAL).filter(([k]) => idx.modes[k]).map(([k, sp]) => `<button class="cat-tile" data-special="${k}"><b>${sp.name}</b><span class="small muted">${sp.blurb}</span><span class="small muted num">${idx.modes[k].toLocaleString()} rounds</span></button>`).join('')}</div></section>` : ''}
+      <div class="cat-grid">${Object.entries(SPECIAL).filter(([k, sp]) => idx.modes[k] && (!sp.seasonal || festive())).map(([k, sp]) => `<button class="cat-tile" data-special="${k}"><b>${sp.name}</b><span class="small muted">${sp.blurb}</span><span class="small muted num">${idx.modes[k].toLocaleString()} rounds</span></button>`).join('')}</div></section>` : ''}
     <section class="stack"><div class="section-head"><h2>Map games</h2><button class="link small" data-action="map-setup">Options</button></div>
       <div class="map-modes">${MAP_TYPES.map((t) => `<button class="map-mode" data-map="${t.id}">${MODE_ICONS[t.id]}<span class="stack" style="gap:2px"><b>${t.name}</b><span class="small muted">${t.blurb}</span></span></button>`).join('')}</div></section>
     <section class="stack" style="gap:12px">
@@ -1370,16 +1374,18 @@ const SPECIAL = {
   hflags: { name: 'Historical flags', blurb: 'Flags of empires, kingdoms and states that no longer exist.', test: (q) => q.k === 'image' && q.m.startsWith('hflags:'), s: 'Historical flags' },
   logos: { name: 'Logo quiz', blurb: 'Name the brand from its logo: cars, apps, airlines, sportswear and more.', test: (q) => q.k === 'image' && q.m.startsWith('logos:'), s: 'Logos' },
   emoji: { name: 'Emoji riddles', blurb: 'Films, songs, books and phrases told only in emoji.', test: (q) => q.k === 'emoji', s: 'Emoji riddles' },
+  xmas: { name: 'Christmas trivia', blurb: 'Carols, films, food and traditions from around the world. Here for the festive season.', test: (q) => q.id.startsWith('xmas-'), s: 'Christmas', seasonal: true },
   langid: { name: 'Which language?', blurb: 'A few words from somewhere in the world. Name the language.', test: (q) => q.id.startsWith('lang-'), s: 'Which language?' },
   whoami: { name: 'Who am I?', blurb: 'Five clues, hardest first. Guess early for more points.', test: (q) => q.k === 'whoami', s: 'Who am I' },
   order: { name: 'Put it in order', blurb: 'Planets, PMs, battles, album releases and more.', test: (q) => q.k === 'order', s: 'Order it' },
 };
-async function startSpecial(mode) {
+const festive = (d = new Date()) => (d.getMonth() === 11) || (d.getMonth() === 10 && d.getDate() >= 25) || (d.getMonth() === 0 && d.getDate() <= 6);
+async function startSpecial(mode, difficulty = S.prefs.difficulty) {
   showLoading('Fetching questions…');
   try {
     const sp = SPECIAL[mode];
     const pool = (await loadFaces()).filter(sp.test).map((q) => ({ ...q, s: q.s || sp.s }));
-    const round = buildRound(pool, { cats: CATEGORIES.map((c) => c.id), difficulty: S.prefs.difficulty, count: 10, mode: mode === 'whoami' ? S.prefs.mode : 'mc', recent: S.recent });
+    const round = buildRound(pool, { cats: CATEGORIES.map((c) => c.id), difficulty, count: 10, mode: mode === 'whoami' ? S.prefs.mode : 'mc', recent: S.recent });
     startGame(round, { label: sp.name, special: mode });
   } catch (e) { showError(e); }
 }
@@ -2066,6 +2072,7 @@ document.addEventListener('click', (e) => {
   if (a === 'map-setup') openMapSetup();
 
   if (a === 'mix') startMix();
+  if (a === 'xmas') return startSpecial('xmas', +b.dataset.d);
   if (a === 'friday') startFriday();
   if (a === 'maths') startMaths();
   if (a === 'share-daily') return void shareScore(dailyShareText(), b.querySelector('.btn') || b);
